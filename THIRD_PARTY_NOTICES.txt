@@ -1,0 +1,29 @@
+Third-party notices for FIRMA
+
+ViceHustling 1.7.1 - original notice follows
+
+VICEHUSTLING
+Copyright (c) 2026 sylvester
+
+This mod is licensed under the Creative Commons Attribution-NonCommercial 4.0
+International licence (CC BY-NC 4.0).
+
+You may copy, share and adapt it, as long as you:
+  - give credit to the author (sylvester), link to the licence and say if you changed
+    anything;
+  - do not use it for commercial purposes.
+
+Full licence text: https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+The mod comes "as is", with no warranty. Fan-made; not made or endorsed by Rockstar Games
+or Take-Two Interactive. The licence covers the mod's own files only, not the game or VISE.
+
+
+Additional credits
+
+Translation drafts were produced with Argos Translate and OPUS-MT
+(J. Tiedemann and S. Thottingal, 2020), CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+Drafts were adapted for the FIRMA interface.
+
+Font license: FIRMA/scripts/firma_sans_LICENSE.txt

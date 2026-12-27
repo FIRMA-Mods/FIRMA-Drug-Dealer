@@ -1,0 +1,18 @@
+FIRMA - Drug Dealer, Gang Management & Territory Wars
+Original contributions copyright (c) 2026 FIRMA Mods
+
+FIRMA Mods licenses its original contributions under the Creative Commons
+Attribution-NonCommercial 4.0 International license (CC BY-NC 4.0).
+https://creativecommons.org/licenses/by-nc/4.0/legalcode
+
+This project adapts ViceHustling 1.7.1, copyright (c) 2026 sylvester,
+under CC BY-NC 4.0. FIRMA Mods changed property and territory management,
+the dashboard, localization and installation tools.
+
+You may share and adapt the licensed material for noncommercial purposes.
+Credit FIRMA Mods and sylvester, retain attribution and license notices,
+link to the license and indicate changes. The full license governs.
+
+Third-party material remains subject to its own terms. See
+THIRD_PARTY_NOTICES.txt for the original notice and additional credits.
+This license does not cover the game or VISE.
