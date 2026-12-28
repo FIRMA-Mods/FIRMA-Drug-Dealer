@@ -38,12 +38,18 @@ local offers={
     accountant={"Contador",2800,"Loja rende mais $200/dia"},
     mechanic={"Mecanico",2400,"Encurta pausa por reparo"},
 }
+-- Gross expenses stay untouched for cash-flow reports. Only identifiable
+-- one-off capital and hiring costs are excluded from operating expenses.
+local function operating(s)
+    s.operatingExpense=math.max(0,s.expense-s.todayInvestment)
+end
 local function blank(k)
     local s={k=k,reserveDays=1,share=100,mode="Mista",open=false,auto=false,hq=false,staff={},upgrades={},history={}}
     for _,f in ipairs(fields) do s[f]=0 end
     for _,f in ipairs(upgrades) do s.upgrades[f]=0 end
     for _,f in ipairs(extension) do s[f]=0 end
     s.rep=45
+    s.todayInvestment,s.operatingExpense=0,0
     return s
 end
 local function number(v)
@@ -188,6 +194,11 @@ function M.new(host,refresh,io)
             else states={};readonly=true end
         end
     end
+    -- Legacy snapshots have no expense dates. Only deduct the minimum
+    -- investment that cannot possibly have been spent on earlier days.
+    for _,s in pairs(states) do
+        s.todayInvestment=math.clamp(s.investment-(s.totalExpense-s.expense),0,s.expense)
+    end
     -- Keep visit offsets out of the legacy ledger format. The recorded sales
     -- total prevents applying a stale offset to a different save.
     local creditKey="firma_counter_v1"
@@ -196,6 +207,15 @@ function M.new(host,refresh,io)
         local ok,raw=pcall(host.storage.get,creditKey)
         if ok and type(raw)=="string" then
             creditCache=raw
+            -- Distinct separator keeps this section invisible to older readers.
+            for k,day,total,spent,value in raw:gmatch("I([a-w]),(%d+),(%d+),(%d+),(%d+);") do
+                local s=states[k]
+                local amount=tonumber(value)
+                if s and s.days==tonumber(day) and s.totalExpense==tonumber(total)
+                    and s.expense==tonumber(spent) and amount<=math.min(s.investment,s.expense) then
+                    s.todayInvestment=amount
+                end
+            end
             for k,total,n in raw:gmatch("([a-w]):(%d+):(%d+);") do
                 local s=states[k]
                 if s and s.totalSales==tonumber(total) and tonumber(n)<=s.totalSales then s.counterUnits=tonumber(n) end
@@ -206,6 +226,9 @@ function M.new(host,refresh,io)
         if not host.storage then return end
         local parts={}
         for k,s in pairs(states) do
+            if s.todayInvestment>0 then
+                table.insert(parts,table.concat({"I"..k,s.days,s.totalExpense,s.expense,s.todayInvestment},",")..";")
+            end
             if (s.counterUnits or 0)>0 then table.insert(parts,k..":"..s.totalSales..":"..s.counterUnits..";") end
         end
         table.sort(parts)
@@ -321,6 +344,7 @@ function M.new(host,refresh,io)
         refresh()
     end
     inspect=function(s)
+        operating(s)
         local k=s.k
         s.level=s.upgrades.Reforma+1
         s.slots=math.min(9,(cfg.slots[k] or 2)+s.level-1+empire.slots(s))
@@ -468,6 +492,11 @@ function M.new(host,refresh,io)
         entry(s,kind,n,detail)
         s.expense+=n
         s.totalExpense+=n
+        if kind=="hire" or kind=="property" or kind=="upgrade" then
+            s.investment+=n
+            s.todayInvestment+=n
+        end
+        operating(s)
     end
     local function settle(s)
         for _,w in ipairs(s.staff) do
@@ -504,13 +533,17 @@ function M.new(host,refresh,io)
         s.cash-=amount
         if amount>0 then
             s.expense+=amount;s.totalExpense+=amount
+            if not kind or kind=="upgrade" then
+                s.investment+=amount;s.todayInvestment+=amount
+            end
+            operating(s)
         elseif amount<0 then
             s.income-=amount;s.totalIncome-=amount
         end
         history(s,detail or "Mobiliario")
         save()
         if readonly then
-            for _,key in {"cash","expected","cashGap","expense","totalExpense","income","totalIncome","history"} do
+            for _,key in {"cash","expected","cashGap","investment","todayInvestment","operatingExpense","expense","totalExpense","income","totalIncome","history"} do
                 s[key]=before[key]
             end
             return false,"Falha ao registrar. Caixa preservado."
@@ -680,7 +713,6 @@ function M.new(host,refresh,io)
             maxId+=1
             table.insert(s.staff,{id=tostring(maxId),name=name,model=model,role=role,
                 loyalty=loyalty,level=1,active=true,wage=pay[role].wage,days=0,xp=0,owed=0})
-            s.investment+=fee
             expense(s,fee,"hire",name)
             history(s,"Admissao "..name.." $"..fee)
             emit("firma_candidate_hired",id)
@@ -702,12 +734,13 @@ function M.new(host,refresh,io)
     -- Holdings only. Deposits and withdrawals never change operating results.
     function biz.network()
         local metrics={"cash","income","expense","lastIncome","lastExpense","totalIncome","totalExpense",
-            "debt","payroll","investment","totalSales"}
+            "debt","payroll","investment","totalSales","todayInvestment","operatingExpense"}
         local r={homes=0,open=0,shortfall=0,surplus=0,payout=0,sites={}}
         for _,key in ipairs(metrics) do r[key]=0 end
         for k in ("abcdefghijklmnopqrstuvw"):gmatch(".") do
             local s=biz.get(k)
             if s and not s.losing then
+                operating(s)
                 table.insert(r.sites,s)
                 r.homes+=1
                 if s.open then r.open+=1 end
@@ -750,7 +783,6 @@ function M.new(host,refresh,io)
             local contract=arg=="accountant" or arg=="mechanic"
             return charge(s,offer[2],function()
                 s[arg]=1
-                if not contract then s.investment+=offer[2] end
                 expense(s,offer[2],contract and "hire" or arg=="van" and "upgrade" or "property",offer[1])
                 history(s,offer[1].." -$"..offer[2],true,"history",nil,"Empresa")
             end)
@@ -832,7 +864,6 @@ function M.new(host,refresh,io)
             if not price then return false,"Melhoria indisponivel" end
             return charge(s,price,function()
                 s.upgrades[arg]+=1
-                s.investment+=price
                 expense(s,price,"upgrade",arg)
                 history(s,arg.." $"..price)
             end)
@@ -1033,10 +1064,12 @@ function M.new(host,refresh,io)
             history(s,"Recrutador indica candidatos",true,"staff","Recrutador","Contratacao")
         end
         s.heat=pct(s.heat-8-s.upgrades.Oculto*4)
-        history(s,"Dia "..s.days.." saldo $"..(s.income-s.expense))
+        operating(s)
+        history(s,"Dia "..s.days.." operacional $"..(s.income-s.operatingExpense))
         if io.mail then pcall(io.mail.close,s) end
         s.lastIncome,s.lastExpense=s.income,s.expense
         s.income,s.expense,s.sales=0,0,0
+        s.todayInvestment,s.operatingExpense=0,0
         if s.policeRaid==0 and s.days>=cfg.graceDays and wait==0 and s.alert==0 and not s.inside then
             local chancePerDay=cfg.risk[biz.risk]*rival(s)*(1+s.heat/150)*(1-s.security/130)
             local revenge=captured:find(s.k,1,true)~=nil

@@ -10,7 +10,7 @@ $ErrorActionPreference='Stop'
 $ErrorView='NormalView'
 $codes=@('pt','en','es','fr')
 if(!$Language){
- $id=Read-Host "FIRMA 2.5    1 Português    2 English    3 Español    4 Français"
+ $id=Read-Host "FIRMA 2.6    1 Português    2 English    3 Español    4 Français"
  $Language=if($id -match '^[1-4]$'){$codes[[int]$id-1]}else{'pt'}
 }
 $index=[array]::IndexOf($codes,$Language)
@@ -107,7 +107,7 @@ function Assert-Closed {
 }
 $lock=$null
 try {
- Write-Host ('FIRMA   /   2.5     '+$label[$Mode]) -ForegroundColor Cyan
+ Write-Host ('FIRMA   /   2.6     '+$label[$Mode]) -ForegroundColor Cyan
  if(!$Target -or $Detect){
     $list=@(Get-FirmaFolders | Sort-Object -Unique)
     for($i=0;$i -lt $list.Count;$i++){Write-Host ("[" + ($i+1) + "] " + $list[$i])}

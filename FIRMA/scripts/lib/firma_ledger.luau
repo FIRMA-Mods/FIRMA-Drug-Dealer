@@ -12,8 +12,8 @@ local names={
 }
 local sales={"direct","corner","home","gang"}
 local extras={"bonus","other","refund"}
-local costs={"training","cut","stock","credit","supply","hire","wage","guard","loss","fine","tax","legal","pact","tip","phone"}
-local investments={"property","upgrade"}
+local costs={"training","cut","stock","credit","supply","wage","guard","loss","fine","tax","legal","pact","tip","phone"}
+local investments={"property","upgrade","hire"}
 local transfers={"draw","deposit","paid"}
 local categories={sales,extras,costs,investments,transfers}
 local titles={"Vendas brutas","Outras entradas","Despesas","Investimentos","Movimentos internos"}

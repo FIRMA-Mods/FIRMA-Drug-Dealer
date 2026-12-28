@@ -11,6 +11,7 @@ function M.new(host,biz,p,money,properties)
             costs[k][tonumber(i)]={qty=tonumber(n),cost=tonumber(c)/100}
         end
     end)
+
     listen("firma_property_status",function(raw)
         local f=string.split(raw,"|")
         if not f[1]:match("^[g-w]$") then return end
@@ -53,7 +54,8 @@ function M.new(host,biz,p,money,properties)
             units+=v.qty;basis+=v.cost/100;revenue+=v.income
             if v.unknown>0 then partial=true end
         end
-        return {k=s.k,name=s.name,net=math.round(s.totalIncome-s.totalExpense-basis),
+        local overhead=math.max(0,s.totalExpense-(s.investment or 0))
+        return {k=s.k,name=s.name,net=math.round(s.totalIncome-overhead-basis),overhead=overhead,
             partial=partial or units~=s.totalSales,basis=basis,revenue=revenue,products=products}
     end
     function api.results()
@@ -188,9 +190,11 @@ function M.new(host,biz,p,money,properties)
             local d=biz.get(id)
             local v=result(d)
             add("Receita",money(d.totalIncome))
-            add("Gastos e investimentos",money(d.totalExpense))
+            add("Gastos operacionais",money(v.overhead))
             add("Custo vendido conhecido",signed(v.basis))
-            add(v.partial and "Saldo parcial" or "Resultado liquido",signed(v.net))
+            add(v.partial and "Operacao parcial" or "Resultado operacional",signed(v.net))
+            add("Investimentos",money(d.investment or 0))
+            add("Apos investimentos",signed(v.net-(d.investment or 0)))
             if v.revenue>0 then
                 local names={}
                 for name in pairs(v.products) do table.insert(names,name) end
@@ -198,7 +202,7 @@ function M.new(host,biz,p,money,properties)
                 for _,name in ipairs(names) do
                     local product=v.products[name]
                     local share=product.income/v.revenue
-                    local net=product.income-product.cost/100-d.totalExpense*share
+                    local net=product.income-product.cost/100-v.overhead*share
                     add(name,product.unknown>0 and "Custo incompleto" or signed(net))
                 end
                 add("Gastos rateados","Por receita de vendas")
@@ -208,7 +212,7 @@ function M.new(host,biz,p,money,properties)
             for _,v in ipairs(api.results()) do
                 add(v.name,(v.partial and "Parcial " or "")..signed(v.net),"view|result|"..v.k)
             end
-            return "Resultado por imovel","Acumulado","Inclui investimentos",""
+            return "Resultado por imovel","Acumulado","Operacao sem investimentos",""
         end
     end
     return api

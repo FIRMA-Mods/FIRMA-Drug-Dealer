@@ -1,4 +1,4 @@
--- Only store references to models in the player's game.
+-- Only store references to models in the player's game. Independent of Homestead.
 local M={limit=16}
 local CAMERA=24
 local categories={"Moveis","Organizacao","Decoracao","Parede"}
@@ -674,7 +674,7 @@ function M.new(host,biz,panel,refresh)
     end
     local function modelFor(arg)
         local id=tonumber(arg)
-        if id and id>=CAMERA and catalog[id] then return id end
+        if id and id>0 and id~=17 and id~=3 and catalog[id] then return id end
         for m=CAMERA,#catalog do
             if arg and (catalog[m][4]==arg or premium[m] and premium[m][1]==arg) then return m end
         end
@@ -1039,7 +1039,7 @@ function M.new(host,biz,panel,refresh)
                 local n=installed(items,m)
                 local can=n<spec[3] and count(items)<M.limit
                 local stock=physical[k][m] or 0
-                add(catalog[m][1],can and (stock>0 and "Guardado x"..stock or "$"..spec[2]) or "Limite",can and "decor|new|"..m or nil)
+                add(catalog[m][1],can and (stock>0 and "Guardado x"..stock or "$"..spec[2]) or "Limite",can and (panel.personal and panel.personal.auto() and "decor|auto|" or "decor|new|")..m or nil)
                 add(spec[4],n.."/"..spec[3])
             end
             return "Instalacoes","Caixa $"..s.cash,"Del: guardar | X: revender","50%"
@@ -1051,20 +1051,20 @@ function M.new(host,biz,panel,refresh)
                 local price=biz.cost(k,obj[4])
                 if idx then add(obj[1],"Editar","decor|edit|"..idx)
                 elseif count(items)>=M.limit then add(obj[1],"Sem espaco")
-                else add(obj[1],price and "$"..price or "Instalar","decor|new|"..i) end
+                else add(obj[1],price and "$"..price or "Instalar",(panel.personal and panel.personal.auto() and "decor|auto|" or "decor|new|")..i) end
             end
-            return "Equipamentos",count(items).."/16","Enter: posicionar",""
+            return "Equipamentos",count(items).."/16",panel.personal and panel.personal.auto() and "Enter: automatico" or "Enter: posicionar",""
         elseif d.category then
             for i,obj in ipairs(catalog) do
-                if i~=3 and obj[3]==d.category then add(obj[1],sizes[i],"decor|new|"..i) end
+                if i~=3 and obj[3]==d.category then add(obj[1],sizes[i],(panel.personal and panel.personal.auto() and "decor|auto|" or "decor|new|")..i) end
             end
-            return categories[d.category],"cm",d.category==4 and "Largura x altura" or "Largura x fundo","Enter: previa"
+            return categories[d.category],"cm",d.category==4 and "Largura x altura" or "Largura x fundo",panel.personal and panel.personal.auto() and "Enter: automatico" or "Enter: previa"
         end
         for model=44,45 do
             local placed
             for i,a in pairs(items) do if a.model==model then placed=i;break end end
             local label=placed and "Editar" or (physical[k][model] or 0)>0 and "Guardada" or "Caixa $"..premium[model][2]
-            add(catalog[model][1],label,placed and "decor|edit|"..placed or "decor|new|"..model)
+            add(catalog[model][1],label,placed and "decor|edit|"..placed or (panel.personal and panel.personal.auto() and "decor|auto|" or "decor|new|")..model)
         end
         add("Instalacoes","14 tipos","decor|category|6")
         add("Instalar automaticamente","Escolher peca","decor|category|7")

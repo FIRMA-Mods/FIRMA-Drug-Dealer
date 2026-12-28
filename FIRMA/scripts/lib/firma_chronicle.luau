@@ -57,7 +57,7 @@ function M.new(host,p,money)
         elseif page=="finance" then add(5,label,subject or "Finanças",text) end
     end
     function api.close(s)
-        local net=s.income-s.expense
+        local net=s.income-(s.operatingExpense or s.expense)
         if net>0 and net>(peaks[s.k] or 0) then
             peaks[s.k]=net
             add(5,s.name,"Recorde diário","Dia "..s.days.." de atividade. Resultado de "..money(net).." após despesas.")

@@ -120,6 +120,7 @@ function M.new(host,p,refresh,c,engine,money,icons)
         return cash,gap
     end
     ui.biz=biz
+    ui.personalCharge,ui.personalRefund=io.charge,io.payout
     p.business=biz
     ui.space=import("firma_space").new(host,biz,p,refresh)
     local previous
@@ -322,7 +323,7 @@ function M.new(host,p,refresh,c,engine,money,icons)
             add("Historico",tostring(#s.history),"view|history")
             add("Sede",s.hq and "Atual" or "Definir",not s.hq and "hq" or nil)
             add("Reputacao",s.rep.."%")
-            hint,right="Resultado hoje",balance(s.income-s.expense)
+            hint,right="Resultado hoje",balance(s.income-(s.operatingExpense or s.expense))
             if s.outage>0 then hint,right="Reparo",s.outage.." h"
             elseif s.surge>0 then hint,right="Demanda alta",s.surge.." h" end
 
@@ -547,8 +548,9 @@ function M.new(host,p,refresh,c,engine,money,icons)
             add("Ocorrencias","Por boca","view|reports")
             if p.mail then row(icons.dot,"Recados",p.mail.unread().." novos","view|mail") end
             add("Receita hoje",money(r.income))
-            add("Despesas hoje",money(r.expense))
-            add("Resultado hoje",balance(r.income-r.expense))
+            add("Custo operacional",money(r.operatingExpense or r.expense))
+            add("Investimentos hoje",money(r.todayInvestment or 0))
+            add("Resultado hoje",balance(r.income-(r.operatingExpense or r.expense)))
             add("Resultado ontem",balance(r.lastIncome-r.lastExpense))
             add("Caixa somado",money(r.cash))
             add("Falta reservar",money(r.shortfall))
@@ -567,7 +569,7 @@ function M.new(host,p,refresh,c,engine,money,icons)
             hint,right="Abrir financeiro","Enter"
             if page=="compare" then
                 table.sort(r.sites,function(a,b)
-                    local x,y=a.income-a.expense,b.income-b.expense
+                    local x,y=a.income-(a.operatingExpense or a.expense),b.income-(b.operatingExpense or b.expense)
                     if x==y then return a.k<b.k end
                     return x>y
                 end)
@@ -578,7 +580,7 @@ function M.new(host,p,refresh,c,engine,money,icons)
             end
             for _,site in ipairs(r.sites) do
                 local label=name({site.k,site.name})
-                local metric,target=balance(site.income-site.expense),"finance"
+                local metric,target=balance(site.income-(site.operatingExpense or site.expense)),"finance"
                 if page=="roster" then
                     metric,target=#site.staff.."/"..site.slots,"staff"
                 elseif page=="reports" then
@@ -617,9 +619,10 @@ function M.new(host,p,refresh,c,engine,money,icons)
             add("Reserva necessaria",money(biz.reserve(s)))
             add("Recolher tudo",s.inside and money(s.cash) or "No local","collect")
             for _,n in ipairs({1000,5000,10000}) do add("Depositar",money(n),"deposit|"..n) end
-            add("Resultado hoje",balance(s.income-s.expense))
+            add("Resultado hoje",balance(s.income-(s.operatingExpense or s.expense)))
             add("Receita hoje",money(s.income))
-            add("Despesas hoje",money(s.expense))
+            add("Custo operacional",money(s.operatingExpense or s.expense))
+            add("Investimentos hoje",money(s.todayInvestment or 0))
             add("Folha diaria",money(s.payroll))
             add("Em atraso",money(s.debt))
             add("Resultado ontem",balance(s.lastIncome-s.lastExpense))
@@ -721,8 +724,13 @@ function M.new(host,p,refresh,c,engine,money,icons)
             hint,right=info[1],id=="Reforma" and "Nivel "..s.level or ""
             if id~="Reforma" and id~="Oculto" then
                 if s.inside then
+                    if p.personal and p.personal.auto() then
+                        add("Instalar automaticamente",cost and money(cost) or "Reposicionar","decor|auto|"..id)
+                        add("Posicionar "..title,"Manual","decor|equip|"..id)
+                    else
                     add("Posicionar "..title,"Manual","decor|equip|"..id)
                     add("Instalar automaticamente",cost and money(cost) or "Reposicionar","decor|auto|"..id)
+                end
                 else add("Entre no imovel","Para instalar") end
             elseif cost and not s.busy then add("Comprar",money(cost),"upgrade|"..id) end
             add(info[2],"")

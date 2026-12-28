@@ -88,7 +88,7 @@ function M.new(host,p,refresh,money)
         if list[1] and list[1][1]~=s.days-1 then table.clear(list) end
         if m.chronicle then m.chronicle.close(s) end
         local start=list[1] and (list[1][5] or list[#list][1]) or s.days
-        table.insert(list,1,{s.days,s.income,s.expense,s.sales,start})
+        table.insert(list,1,{s.days,s.income,s.operatingExpense or s.expense,s.sales,start})
         if #list>30 then table.remove(list) end
         local rows={}
         for _,v in ipairs(list) do table.insert(rows,table.concat(v,"|")) end

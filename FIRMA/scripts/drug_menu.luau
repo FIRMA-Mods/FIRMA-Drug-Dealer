@@ -1347,6 +1347,7 @@ end
 inbox.panel.changeLanguage()
 inbox.living=require("firma_living").new(vise,inbox.panel,inbox.office.biz)
 inbox.panel.living=inbox.living
+inbox.panel.personal=require("firma_personal").new(vise,inbox.panel,inbox.office,money,require("firma_armored"),require("firma_bodyguard"))
 inbox.office.biz.police=require("firma_police").new(vise)
 inbox.office.shipments=require("firma_fleet").new(inbox.office.biz,inbox.panel)
 inbox.office.decor=require("firma_decor").new(vise,inbox.office.biz,inbox.panel,function() dirty=true end)
@@ -1467,10 +1468,14 @@ end
 function inbox.startDashboard()
     inbox.quick=nil
     inbox.quick,sel=sel,1
+    inbox.quickFocus="quick|1"
 end
 function inbox.shortcuts()
     if inbox.quick then sel,inbox.quick=inbox.quick,nil
-    else inbox.quick,sel=sel,CONFIG.pageIndex(page) end
+    else
+        inbox.quick,sel=sel,CONFIG.pageIndex(page)
+        inbox.quickFocus="quick|"..page
+    end
     inbox.panel.message,inbox.panel.ask,dirty=nil,nil,true
 end
 local function rebuild()
@@ -1498,14 +1503,22 @@ local function rebuild()
 	elseif kind == 3 then
 		page_plug()
 	elseif inbox.quick then
-        note1,note1r,note2,note2r="Ir para","Atalhos","Escolha uma aba","Enter"
+        local focus=inbox.quickFocus or r_cmd[sel]
+        inbox.quickFocus=nil
+        local gap=inbox.dashboard()
+        local here,name=inbox.panel.here()
         for index,label in ipairs(PAGES) do
             row(index==6 and AT.chair or index==3 and AT.pin or index==1 and AT.text or AT.dot,label,inbox.destinations[index],"quick|"..CONFIG.pageIds[index])
+            if index==1 then
+                if here then row(AT.chair,"Aqui / "..name,"Abrir","localhome|"..here) end
+                row(AT.cash,gap>0 and "Revisar caixa" or "Financeiro","Vendas e DRE","dre|summary|all")
+            end
         end
-        local here,name=inbox.panel.here()
-        if here then row(AT.chair,"Aqui / "..name,"Abrir","localhome|"..here) end
-        local gap=inbox.dashboard()
-        row(AT.cash,gap>0 and "Revisar caixa" or "Financeiro","Vendas e DRE","dre|summary|all")
+        if focus then
+            for i=1,rows do
+                if r_cmd[i]==focus then sel=i;break end
+            end
+        end
     elseif page == 1 then
         page_orders()
 	elseif page == 2 then
@@ -1690,7 +1703,7 @@ end
 
 -- ---- Drawing ----
 -- Each of the three has its colour: the phone pink, the kitchen orange, the Plug purple.
-local ACCENT = { 69, 218, 143, 251, 146, 60, 192, 132, 252 }
+local ACCENT = { 94, 240, 199, 251, 146, 60, 192, 132, 252 }
 
 local function text_right(right, y, s, r, g, b)
 	s = pt_ascii(s)       -- PT-BR: measured as it is drawn
@@ -1699,6 +1712,11 @@ end
 
 -- The rows, from (x, ry) down, `w` wide and `rh` high each. Returns where they end.
 -- `fit`: no more rows than that; the list scrolls to keep the chosen one in sight.
+function CONFIG.fitText(value,limit)
+    local label=pt_ascii(tostring(value or ""))
+    if #label<=limit then return label end
+    return label:sub(1,math.max(1,limit-2))..".."
+end
 local function draw_rows(x, ry, w, rh, fit, card)
 	local a = kind * 3 - 2
 	local ar, ag, ab = ACCENT[a], ACCENT[a + 1], ACCENT[a + 2]
@@ -1717,7 +1735,7 @@ local function draw_rows(x, ry, w, rh, fit, card)
 				sw = 1
 			end
 			if i == sel then
-				R(x + 3, ry + 1, w - 6, rh - 2, 24, 70, 49, 255, 5)
+				R(x + 3, ry + 1, w - 6, rh - 2, 21, 62, 66, 255, 5)
 				R(x + 3, ry + 4.5, 2.5, rh - 9, ar, ag, ab, 255, 1)
 			end
 			if sw > 0 then
@@ -1731,35 +1749,37 @@ local function draw_rows(x, ry, w, rh, fit, card)
 				end
 				rx -= 22
 			end
-			if #v>15 then v=v:sub(1,14).."." end
-            if i~=sel then R(x+34,ry+rh-1,w-43,1,36,51,43,255,0) end
+			local indent=inbox.quick and 13 or 36
+            local capacity=math.floor((rx-x-indent)/CW)
+            v=CONFIG.fitText(v,math.max(6,math.min(16,capacity-10)))
+            if i~=sel then R(x+indent,ry+rh-1,w-indent-10,1,35,51,67,255,0) end
             local quality=page==8 and not inbox.quick and tonumber(v:match("^(%d+)%%$"))
             if quality then
                 local color=inbox.qualityColor(quality)
                 text_right(rx,ry+ty,v,color[1],color[2],color[3])
             elseif v==CONFIG.ui.here then
-                R(rx-#v*CW-4,ry+ty-1,#v*CW+8,15,69,218,143,255,3)
+                R(rx-#v*CW-4,ry+ty-1,#v*CW+8,15,94,240,199,255,3)
                 text_right(rx,ry+ty,v,9,31,20)
             elseif i==sel then text_right(rx,ry+ty,v,ar,ag,ab)
-            else text_right(rx,ry+ty,v,161,187,172) end
+            else text_right(rx,ry+ty,v,180,201,219) end
             local action=r_cmd[i] or ""
             local decor=action:find("|decor|",1,true) or action:find("|view|layout",1,true)
             local upgrade=action:find("|view|upgrades",1,true) or action:find("|view|benefit|",1,true)
             if not inbox.quick then icon(decor and AT.chair or upgrade and AT.upgrade or r_icon[i],x+8,ry+(rh-24)/2) end
             if rows>fit then
-                R(x+w-2,ry,1.5,rh,49,72,58,255,0)
+                R(x+w-2,ry,1.5,rh,43,65,81,255,0)
                 local start=(first-1)*fit/rows
                 local stop=start+fit*fit/rows
                 local a,b=math.max(0,start-i+first),math.min(1,stop-i+first)
                 if b>a then R(x+w-2,ry+a*rh,1.5,(b-a)*rh,103,209,159,255,0) end
             end
-            local room=math.max(3,(rx-x-36)//CW-#v-1)
+            local room=math.max(3,capacity-#v-(v==CONFIG.ui.here and 2 or 1))
             local lab=pt_ascii(r_label[i])
             if #lab>room then lab=lab:sub(1,room-2)..".." end
             if r_dim[i] then
-				T(x + 36, ry + ty, lab, 148, 175, 157, 255)
+				T(x + indent, ry + ty, lab, 148, 175, 157, 255)
 			else
-				T(x + 36, ry + ty, lab, 255, 255, 255, 255)
+				T(x + indent, ry + ty, lab, 255, 255, 255, 255)
 			end
 		elseif i == sel then
 			R(x, ry, w, rh - 1, 255, 255, 255, 40, 1)
@@ -1785,7 +1805,7 @@ end
 -- The kitchen's menu and the Plug's: a panel on the left, under its name.
 local function draw_panel()
 	local a = kind * 3 - 2
-	R(0, 0, 440, height - 6, 0, 0, 0, 185, 2)
+	R(0, 0, 440, height - 6, 9, 16, 26, 245, 9)
 	R(0, 0, 440, 3, ACCENT[a], ACCENT[a + 1], ACCENT[a + 2], 255, 1)
 	icon(kind == 2 and AT.pot or AT.plug, 12, 7)
 	T(42, 12, kind == 2 and "LABORATORIO" or "O FORNECEDOR", 255, 255, 255, 255)
@@ -1806,7 +1826,7 @@ local function draw_case()
 	R(PW / 2 + 16, 10.5, 8, 8, 0, 0, 0, 255, 4)
 	R(PW / 2 - 10, PH - 18, 20, 7, 70, 72, 76, 255, 3.5)
 	R(PW / 2 - 8.5, PH - 16.5, 17, 4, 0, 0, 0, 255, 2)
-	R(9, 27, PW - 18, PH - 54, 10, 18, 14, 255, 5)
+	R(9, 27, PW - 18, PH - 54, 9, 16, 26, 255, 5)
 end
 
 -- "TRAP" and the button that opens it, one row above the game's own phone prompts at the
@@ -1921,6 +1941,7 @@ pcall(vise.on_unload, function(why)
     if inbox.office then
         pcall(inbox.office.biz.police.clear)
     end
+    if inbox.panel and inbox.panel.personal then pcall(inbox.panel.personal.clear) end
     if inbox.presence then pcall(inbox.presence.clear) end
     if inbox.office and inbox.office.decor then pcall(inbox.office.decor.clear) end
 	if why ~= "shutdown" then
@@ -1947,20 +1968,20 @@ end
 -- cut), 2 between, 3 its bottom. On the phone's own display each slice is a band of its own.
 local function bub(y0, y1, part)
 	if not REAL then
-		R(13, y0, PW - 26, y1 - y0, 19, 32, 25, 255, 0)
+		R(13, y0, PW - 26, y1 - y0, 16, 28, 40, 255, 0)
 		return
 	end
 	cut(y0)
 	if part == 1 then
-		R(16, y0, PW - 32, 1, 19, 32, 25, 255, 0)
-		R(14, y0 + 1, PW - 28, 2, 19, 32, 25, 255, 0)
-		R(13, y0 + 3, PW - 26, y1 - y0 - 3, 19, 32, 25, 255, 0)
+		R(16, y0, PW - 32, 1, 16, 28, 40, 255, 0)
+		R(14, y0 + 1, PW - 28, 2, 16, 28, 40, 255, 0)
+		R(13, y0 + 3, PW - 26, y1 - y0 - 3, 16, 28, 40, 255, 0)
 	elseif part == 3 then
-		R(13, y0, PW - 26, y1 - y0 - 3, 19, 32, 25, 255, 0)
-		R(14, y1 - 3, PW - 28, 2, 19, 32, 25, 255, 0)
-		R(16, y1 - 1, PW - 32, 1, 19, 32, 25, 255, 0)
+		R(13, y0, PW - 26, y1 - y0 - 3, 16, 28, 40, 255, 0)
+		R(14, y1 - 3, PW - 28, 2, 16, 28, 40, 255, 0)
+		R(16, y1 - 1, PW - 32, 1, 16, 28, 40, 255, 0)
 	else
-		R(13, y0, PW - 26, y1 - y0, 19, 32, 25, 255, 0)
+		R(13, y0, PW - 26, y1 - y0, 16, 28, 40, 255, 0)
 	end
 end
 
@@ -1976,7 +1997,7 @@ local function draw_phone()
 		-- The display, covered: black a hair past its edge, then the app's ground.
 		ph = PHR
 		cover(7, 24.5, 234, ph - 49, 4, 4, 6)
-		cover(9, 27, 230, ph - 54, 10, 18, 14)
+		cover(9, 27, 230, ph - 54, 9, 16, 26)
 	else
 		draw_case()
 	end
@@ -1989,56 +2010,50 @@ local function draw_phone()
     R(21,42,6,2,10,30,20,255,0)
     else T(20,36,mark,10,30,20,255) end
     T(38,REAL and 32 or 36,CONFIG.app_name,240,248,242,255,true)
-    R(109,41,4,4,dealing and 69 or 133,dealing and 218 or 149,dealing and 143 or 139,255,2)
-    T(117,36,dealing and ui.active or ui.idle,164,195,175,255)
-    text_right(PW-17,36,clock,224,238,229)
-    if offer_on and page~=1 then
-        R(96,37,5,5,255,190,61,255,2)
-    end
+    local pendingOrder=offer_on and (inbox.quick or page~=1)
+    local dot=pendingOrder and {255,201,105} or dealing and {94,240,199} or {163,184,205}
+    R(108,40,5,5,dot[1],dot[2],dot[3],255,2)
+    T(117,36,CONFIG.fitText(dealing and ui.active or ui.idle,math.floor((PW-139)/CW)-#pt_ascii(clock)),187,211,230,255)
+    text_right(PW-17,36,clock,235,244,251)
     cut(55)
+    local current=CONFIG.pageIndex(page)
     if inbox.quick then
-        T(21,57,"Painel inicial",69,218,143,255)
-        text_right(PW-21,57,offer_on and "Novo pedido" or job_on and "Em entrega" or "Home",180,211,196)
-        R(13,74,PW-26,1,40,60,49,255,0)
+        T(19,57,"Atalhos",94,240,199,255)
+        text_right(PW-19,57,offer_on and "Novo pedido" or job_on and "Em entrega" or "Home",offer_on and 255 or 183,208,offer_on and 110 or 225)
+        R(14,74,PW-28,1,42,67,82,255,0)
     else
-    local total=0
-    local first=math.clamp(CONFIG.pageIndex(page)-1,1,#PAGES-2)
-    for i=first,first+2 do total+=#pt_ascii(PAGES[i])*CW end
-    local gap=(PW-56-total)/2
-    local tx=28
-    if first>1 then T(14,57,"<",143,184,157,255) end
-    if first+2<#PAGES then text_right(PW-14,57,">",143,184,157) end
-    R(13,74,PW-26,1,40,60,49,255,0)
-    for i=first,first+2 do
-        local tab=PAGES[i]
-        local len=#pt_ascii(tab)*CW
-        if CONFIG.pageIds[i]==page then
-            T(tx,57,tab,69,218,143,255)
-            R(tx,73,len,2,69,218,143,255,0)
-        else T(tx,57,tab,157,179,166,255) end
-        tx+=len+gap
-    end
+        local index=string.format("%02d / %02d",current,#PAGES)
+        T(16,57,"<",157,195,217,255)
+        T(29,57,CONFIG.fitText(PAGES[current],math.floor((PW-62)/CW)-#index),94,240,199,255)
+        text_right(PW-30,57,index,173,203,224)
+        text_right(PW-16,57,">",157,195,217)
+        local span=(PW-28)/#PAGES
+        for i=1,#PAGES do
+            local active=i==current
+            R(14+(i-1)*span,73,span-2,2,active and 94 or 40,active and 240 or 64,active and 199 or 83,255,0)
+        end
     end
     -- How you stand, and the heat.
 	local n = (PW - 42) // CW
 	bub(76, 92, 1)
-	T(21, 79, wrap(note1, math.max(1, n - #pt_ascii(note1r) - 1)), 255, 255, 255, 255)
-	text_right(PW - 21, 79, note1r, 255, 255, 255)
+	T(21, 79, CONFIG.fitText(note1, math.max(2, n - #pt_ascii(note1r) - 1)), 255, 255, 255, 255)
+	text_right(PW - 21, 79, CONFIG.fitText(note1r,n-3), 245, 251, 255)
 	bub(92, frac >= 0 and 118 or 108, 2)
-	T(21, 93, wrap(note2, math.max(1, n - #pt_ascii(note2r) - 1)), 160, 185, 170, 255)
-	text_right(PW - 21, 93, note2r, 160, 185, 170)
+	T(21, 93, CONFIG.fitText(note2, math.max(2, n - #pt_ascii(note2r) - 1)), 177, 199, 218, 255)
+	local loss=tostring(note2r):match("^%s*%-[%d$]")
+    text_right(PW - 21, 93, CONFIG.fitText(note2r,n-3), loss and 255 or 177, loss and 147 or 199, loss and 123 or 218)
 	local y = 108
 	if frac >= 0 then
 		R(21, 110, PW - 42, 3, 49, 72, 58, 255, 1.5)
 		if frac > 0 then
-			local c=page==8 and inbox.qualityColor(math.floor(frac*100+0.5)) or {69,218,143}
+			local c=page==8 and inbox.qualityColor(math.floor(frac*100+0.5)) or {94,240,199}
             R(21,110,(PW-42)*frac,3,c[1],c[2],c[3],255,1.5)
 		end
 		y = 118
 	end
     if inbox.quick then
         bub(y,y+19,3)
-        T(21,y+2,inbox.teamSummary or "Vendedores",148,220,186,255)
+        T(21,y+2,CONFIG.fitText(inbox.teamSummary or "Vendedores",n),143,211,249,255)
         y+=24
     elseif page==6 and inbox.panel.view then
         local v=inbox.panel.view
@@ -2050,29 +2065,34 @@ local function draw_phone()
         elseif #v==1 then line="Imoveis   /   Minha boca" end
         if line then
             bub(y,y+19,3)
-            T(21,y+2,line,148,220,186,255)
+            T(21,y+2,CONFIG.fitText(line,n),143,211,249,255)
             y+=24
         else y+=5 end
     else
     -- Set 63: the heat, on every page ("H|<0-100>|<1-4>|<name>" from drug_dealer.luau).
 	local h = string.split(inbox.H or "H|0|1|FRIO", "|")
-	local hr, hg, hb = 160, 185, 170
+	local hr, hg, hb = 177, 199, 218
 	if h[3] == "2" then
 		hr, hg, hb = 255, 194, 91
 	elseif h[3] ~= "1" then
 		hr, hg, hb = 235, 70, 80
 	end
 	bub(y, y + 19, 3)
-	T(21, y + 2, ui.heat, 148, 175, 157, 255)      -- PT-BR: a longer word: the bar starts later and is 80 long
-	R(70, y + 7.5, 80, 3, 49, 72, 58, 255, 1.5)
-	R(70, y + 7.5, math.clamp(tonumber(h[2]) or 0, 2, 100) * 0.8, 3, hr, hg, hb, 255, 1.5)
-	text_right(PW - 21, y + 2, (h[4] or "") .. " " .. (h[2] or 0), hr, hg, hb)
+    local heatValue=CONFIG.fitText((h[4] or "").." "..(h[2] or 0),13)
+    local heatLabel=CONFIG.fitText(ui.heat,10)
+    local left=27+#heatLabel*CW
+    local span=math.max(10,PW-29-#heatValue*CW-left)
+    T(21,y+2,heatLabel,176,201,217,255)
+    R(left,y+7,span,4,43,65,81,255,2)
+    local pct=math.clamp(tonumber(h[2]) or 0,0,100)
+    if pct>0 then R(left,y+7,span*pct/100,4,hr,hg,hb,255,2) end
+    text_right(PW-21,y+2,heatValue,hr,hg,hb)
 	y += 24
     end
 	if not inbox.quick and page == 1 and (offer_on or job_on) then
 		-- The customer's text, or the order, as a message.
 		bub(y,y+19,1)
-        T(21,y+3,offer_on and ui.offer or ui.job,69,218,143,255)
+        T(21,y+3,offer_on and ui.offer or ui.job,94,240,199,255)
         y+=19
         bub(y,y+19,2)
 		T(21, y + 4, wrap(m_who, math.max(1, n - #pt_ascii(m_right) - 1)), 69, 218, 143, 255)
@@ -2080,22 +2100,22 @@ local function draw_phone()
 		bub(y + 19, y + 33, 2)
 		T(21, y + 19, wrap(m1, math.max(1, n)), 255, 255, 255, 255)
 		bub(y + 33, y + 47, 2)
-		T(21, y + 33, wrap(m2, math.max(1, n)), 160, 185, 170, 255)
+		T(21, y + 33, wrap(m2, math.max(1, n)), 177, 199, 218, 255)
 		bub(y + 47, y + 66, 3)
-		T(21, y + 47, wrap(m3, math.max(1, n)), 160, 185, 170, 255)
+		T(21, y + 47, wrap(m3, math.max(1, n)), 177, 199, 218, 255)
 		y += 71
 	end
 	if rows > 0 then
-		local fit = math.max(1, (ph - 83 - y) // 27); if inbox.quick then fit=math.min(fit,3) end
+		local fit = math.max(1, (ph - 83 - y) // 27)
 		bub(y, y + 3, 1)
 		y = draw_rows(13, y + 3, PW - 26, 27, fit, bub)
 		bub(y, y + 3, 3)
 		y += 3
 	end
-    cut(y)
     local bottom=ph-70
+    if y<bottom then cut(y) end
     cut(bottom)
-    R(13,bottom,PW-26,1,40,60,49,255,0)
+    R(13,bottom,PW-26,1,45,68,88,255,0)
     if rows>0 then
         local count=sel.."/"..rows
         local full=pt_ascii(r_label[sel])
@@ -2106,9 +2126,11 @@ local function draw_phone()
             end
         end
         local width=math.floor((PW-36)/CW)-#count-1
-        if #full>width then full=full:sub(1,width-2)..".." end
+        local value=pt_ascii(tostring(r_value[sel] or ""))
+        if #value>15 and #value<=width and #full<=15 then full=value end
+        full=CONFIG.fitText(full,width)
         T(17,bottom+4,full,217,237,223,255)
-        text_right(PW-17,bottom+4,count,69,218,143)
+        text_right(PW-17,bottom+4,count,94,240,199)
     end
     cut(bottom+21)
     local action=r_cmd[sel] or ""
@@ -2123,14 +2145,16 @@ local function draw_phone()
         elseif action:find("|decor|save",1,true) then help="Enter: salvar  Backspace: cancelar"
         end
     end
-    if inbox.quick then help="Setas: navegar   Enter: abrir"
+    if inbox.quick then help="Enter: abrir   Backspace: voltar"
     elseif not inbox.panel.view and not help and not (page==1 and (offer_on or job_on)) then
         help="Home: atalhos   Enter: usar   Esc"
     end
     if not r_cmd[sel] and rows>0 and inbox.panel.view then help="Informacao   Backspace: voltar" end
     local ft=pt_ascii(inbox.panel.message or (not use_pad and help) or (inbox.panel.view and (use_pad and P("B voltar   A usar") or "Voltar: Backspace   Usar: Enter")) or foot)
-    if #ft>35 then ft=ft:sub(1,33)..".." end
-    T((PW-#ft*CW)/2,bottom+23,ft,148,175,157,255)
+    ft=CONFIG.fitText(ft,math.floor((PW-34)/CW))
+    local alert=inbox.panel.ask or inbox.panel.message
+    if alert then R(13,bottom+21,PW-26,19,48,47,41,255,3) end
+    T((PW-#ft*CW)/2,bottom+23,ft,alert and 255 or 178,alert and 209 or 199,alert and 136 or 217,255)
 end
 
 local draw_failed = false
@@ -2267,7 +2291,7 @@ local function real_paint()
 			row[1] = "R "
 			-- On a newly allocated target cover the whole screen first. Later
             -- bands replace the blank area as their own lists arrive.
-            bx(9, b[1], 230, (fresh and i==1 and PHR-27 or y1) - b[1], "0A120EFF")
+            bx(9, b[1], 230, (fresh and i==1 and PHR-27 or y1) - b[1], "09101AFF")
 			for j = 2, #b do
 				local s = b[j]
 				local text = string.byte(s) == 84
@@ -2790,6 +2814,7 @@ inbox.tick = function()
     if tick==60 or tick%600==0 then pcall(vise.events.emit,"firma_language",CONFIG.language.code) end
     inbox.panel.step(tick)
     inbox.office.step(tick)
+    if inbox.panel.personal then inbox.panel.personal.step(inbox.secs(),tick) end
     if tick%60==0 then inbox.panel.chronicle.flush() end
     inbox.office.biz.police.step(tick,inbox.office.biz.get,inbox.office.biz.resolvePolice)
     if open and tick%86==0 and (inbox.quick or page==6 or page==11) then dirty=true end

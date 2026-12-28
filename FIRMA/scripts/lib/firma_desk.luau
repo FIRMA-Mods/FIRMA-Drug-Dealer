@@ -10,6 +10,14 @@ local function crop(text,n)
     return s:sub(1,i-1).."..."
 end
 local descriptions={
+    private="Compare os planos de segurança, chame a equipe ou dispense os agentes.",
+    language="Altere o idioma do painel e do aplicativo.",
+    ["private|auto"]="Alterne entre instalação automática e manual em todos os imóveis.",
+    rank="Compare os resultados de hoje por boca e esquina.",
+    cases="Consulte prisões, depoimentos e apreensões.",
+    letters="Abra a caixa de recados.",
+    timeline="Consulte os acontecimentos recentes da organização.",
+    main="Abra a gestão deste imóvel.",
     layout="Escolha uma peca para posicionar ou use a instalacao automatica dentro do imovel.",
     upgrades="Consulte o efeito e o preco. A instalacao manual abre a peca diretamente no editor.",
     move="Escolha o destino, o produto e a quantidade. O limite depende dos motoristas e do espaco livre.",
@@ -110,6 +118,8 @@ function M.new(host,p,office,money,key)
         local function row(_,label,value,cmd) add(label,value,cmd) end
         local r=biz.network()
         api.net=r
+        local grossExpense=r.expense
+        r.expense=r.operatingExpense or grossExpense
         api.here,api.hereName,api.converted=nil,nil,nil
         if p.here then api.here,api.hereName,api.converted=p.here() end
         if api.actions then tabs[12]="Ações" end
@@ -169,7 +179,10 @@ function M.new(host,p,office,money,key)
         else
             local first=r.sites[1]
             local function link(s,page) return "biz|"..s.k.."|view|"..page end
-            if api.section=="timeline" and p.chronicle then
+            if api.section=="private" and p.personal then
+                api.title="Escolta"
+                p.personal.rows(add)
+            elseif api.section=="timeline" and p.chronicle then
                 local label,hint=p.chronicle.build(add)
                 api.title="Acontecimentos / "..label
                 api.filterHint=hint
@@ -185,7 +198,7 @@ function M.new(host,p,office,money,key)
                 end
                 local homes,streets={},{}
                 for _,s in ipairs(r.sites) do
-                    table.insert(homes,{s.name,s.income-s.expense,link(s,"finance")})
+                    table.insert(homes,{s.name,s.income-(s.operatingExpense or s.expense),link(s,"finance")})
                 end
                 for _,c in ipairs(api.corners and api.corners.list() or {}) do
                     local stats=string.split(c.raw and c.raw[14] or "",",")
@@ -210,26 +223,33 @@ function M.new(host,p,office,money,key)
             elseif api.tab==1 then
                 api.overview=true
                 if p.language then add("Idioma / Language",p.language.name(),"language") end
+                if p.personal then
+                    add("Instalação geral",p.personal.auto() and "Automática" or "Manual","private|auto",nil,{"","Instalação geral","Enter para alternar","Todos os imoveis","Aplica a novas pecas e equipamentos. Confira o preco e confirme. Itens instalados podem ser editados manualmente."})
+                    add("Escolta","Abrir","private")
+                end
+
                 if api.here then
                     local k=api.here
                     if api.converted then
                         add(api.hereName,"Abrir","biz|"..k.."|view|main")
-                        add("Decoracao e instalacoes","Aqui","biz|"..k.."|view|layout")
+                        add("Decoração e instalações","Aqui","biz|"..k.."|view|layout")
                         add("Melhorias","Aqui","biz|"..k.."|view|upgrades")
                     end
                     if k>="g" then add("Casa / "..api.hereName,"Aqui",api.converted and "view|estate"..k or k=="g" and "view|salton" or "view|house"..k) end
                 end
-                if api.actions then add("Todas as acoes","Pedidos e atalhos","actions") end
+                if api.actions then add("Todas as ações","Pedidos e atalhos","actions") end
                 if first then add("Painel da rede","Administrar",link(first,"network")) end
-                if p.catalog then add("Imobiliaria","Cadastro e precos","open_estates") end
+                if p.catalog then add("Imobiliária","Cadastro e preços","open_estates") end
                 add("Ranking de hoje","Bocas e esquinas","rank")
-                add("Historico policial","Rede","cases")
+                add("Histórico policial","Rede","cases")
                 if p.chronicle then add("Central de acontecimentos","Histórico","timeline") end
                 if api.guide then add("Tutorial detalhado","H   /   "..#api.guide.." capitulos","guide") end
                 add("Caixa nas bocas",money(r.cash))
-                add("Folha diaria",money(r.payroll))
+                add("Folha diária",money(r.payroll))
                 add("Em atraso",money(r.debt))
-                add("Resultado de hoje",signed(r.income-r.expense,money))
+                add("Operação das bocas",signed(r.income-r.expense,money))
+                add("Investimentos hoje",money(r.todayInvestment or 0))
+                add("Com investimentos",signed(r.income-grossExpense,money))
                 add("Recados novos",p.mail.unread(),"letters")
                 for _,s in ipairs(r.sites) do
                     local info=biz.empire and biz.empire.summary(s)
@@ -395,6 +415,8 @@ function M.new(host,p,office,money,key)
         local row=api.rows[api.sel]
         local cmd=row and row[3]
         if not cmd then return end
+        if cmd=="private" then api.section="private";api.sel=1;p.ask,p.message=nil,nil;return end
+        if cmd:sub(1,8)=="private|" and p.personal then p.personal.act(cmd,tick);return end
         if cmd=="map|open" then api.mapping=true;api.sel=1;return end
         if cmd:sub(1,4)=="map|" then
             mapper.use(cmd:sub(5))
@@ -507,9 +529,17 @@ function M.new(host,p,office,money,key)
         if host.native then pcall(host.native.call,"PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",0,0x4CF871D0,true) end
         if api.preview and tick>=api.expires then back() end
         local action
-        for _,button in {37,39,38,40,13,8,80,33,34,71,70,79,72,187,189,107,109} do
+        for _,button in {37,39,38,40,13,8,80,33,34,71,70,79,72,187,189,107,109,36,35} do
             local pressed=down(button)
             if pressed and not previous[button] then action=button end
+            if button==38 or button==40 then
+                if not pressed then previous[-button]=nil
+                elseif not previous[button] then previous[-button]=tick+19
+                elseif not api.preview and not api.reading and tick>=(previous[-button] or tick) then
+                    previous[-button]=tick+5
+                    if (button==38 and api.sel>1) or (button==40 and api.sel<#api.rows) then action=button end
+                end
+            end
             previous[button]=pressed
         end
         if api.reading then
@@ -537,6 +567,9 @@ function M.new(host,p,office,money,key)
         elseif action==37 or action==39 then
             api.tab=(api.tab-1+(action==37 and -1 or 1))%#tabs+1
             reset()
+        elseif (action==36 or action==35) and not api.preview then
+            api.sel=action==36 and 1 or math.max(1,#api.rows)
+            p.ask,p.message=nil,nil
         elseif action==38 or action==40 then
             api.sel=(api.sel-1+(action==38 and -1 or 1))%math.max(1,#api.rows)+1
             p.ask,p.message=nil,nil
@@ -586,35 +619,40 @@ function M.new(host,p,office,money,key)
         -- Keep all layout dimensions in logical pixels, including map points and portraits.
         local desired=h>=1800 and 1.35 or h>=1300 and 1.25 or 1.2
         local width,height=960,610
-        local rail=(api.reading or api.preview) and 0 or 164
+        local rail=(api.reading or api.preview) and 0 or 184
         local extent=width+rail
         local scale=math.min(desired*api.zoom,w*0.94/extent,h*0.91/height)
         local x,y=math.floor((w-extent*scale)/2+rail*scale),math.floor((h-height*scale)/2)
         local split=math.floor(width*0.62)
         local ink={0.92,0.96,0.99}
-        local dim={0.64,0.72,0.8}
-        local green={0.29,0.91,0.68}
+        local dim={0.71,0.78,0.84}
+        local green={0.37,0.94,0.78}
+        local amber={1,0.79,0.44}
+        local sky={0.54,0.79,1}
         local red={1,0.49,0.39}
-        local function rect(a,b,c,d,col)
-            host.ui.draw_rect(x+a*scale,y+b*scale,c*scale,d*scale,col[1],col[2],col[3],0.98,2*scale)
+        local function rect(a,b,c,d,col,radius)
+            host.ui.draw_rect(x+a*scale,y+b*scale,c*scale,d*scale,col[1],col[2],col[3],0.99,(radius or 2)*scale)
         end
-        local function text(a,b,v,col,maxWidth,translated)
+        local function text(a,b,v,col,maxWidth,translated,px,bold)
             col=col or ink
             local tx,ty=math.round(x+a*scale),math.round(y+b*scale)
             local label=tostring(v)
             if p.tr and not translated then label=p.tr(label) end
-            local size=math.round(17*scale)
-            local weight=col==green and 1 or 0
+            local size=math.round((px or 17)*scale)
+            local weight=(bold or col==green) and 1 or 0
             if host.ui.draw_text_px then
                 if host.ui.measure_text_px then
                     local available=(maxWidth or (width-a-8))*scale
                     local used=host.ui.measure_text_px(label,size,weight)
                     if used and used>available then
-                        local limit=math.max(4,math.floor(#label*available/used))
-                        local short=crop(label,limit)
-                        while limit>4 and (host.ui.measure_text_px(short,size,weight) or 0)>available do
-                            limit-=1
-                            short=crop(label,limit)
+                        local lo,hi=4,#label-1
+                        local short="..."
+                        while lo<=hi do
+                            local mid=math.floor((lo+hi)/2)
+                            local part=crop(label,mid)
+                            if (host.ui.measure_text_px(part,size,weight) or 0)<=available then
+                                short=part;lo=mid+1
+                            else hi=mid-1 end
                         end
                         label=short
                     end
@@ -677,105 +715,147 @@ function M.new(host,p,office,money,key)
             x,y=math.floor(w*0.05),math.floor(h*0.08)
             rect(0,0,414,97,{0.035,0.055,0.09})
             text(14,10,api.team.styles[api.preview].." / "..crop(api.model,21),green,385)
-            text(14,38,"Cima / baixo   Trocar traje",ink)
-            text(14,65,"Enter   Salvar      Backspace   Cancelar",dim)
+            text(14,38,"Cima / baixo   Trocar traje",ink,385)
+            text(14,65,"Enter   Salvar      Backspace   Cancelar",dim,385)
             return
         end
-        rect(-rail,0,extent,height,{0.035,0.049,0.076})
-        rect(-rail,0,rail,height,{0.052,0.077,0.108})
-        rect(-rail,0,extent,3,green)
-        rect(-rail+14,18,5,21,green)
-        text(-rail+30,19,"F I R M A",green,120)
+        -- Shared frame for all sections. Reserve fixed space for the footer and the right column.
+        rect(-rail-3,-3,extent+6,height+6,{0.13,0.23,0.28},14)
+        rect(-rail,0,extent,height,{0.033,0.057,0.09},12)
+        rect(-rail,0,rail,height,{0.052,0.09,0.13},11)
+        rect(-1,10,1,height-20,{0.14,0.21,0.26})
+        rect(-rail+16,16,27,27,green,7)
+        local navy={0.04,0.12,0.16}
+        rect(-rail+23,22,13,3,navy,0)
+        rect(-rail+23,23,3,14,navy,0)
+        rect(-rail+23,28,10,3,navy,0)
+        text(-rail+54,16,"F I R M A",ink,122,true,21,true)
         for i,label in ipairs(tabs) do
-            local top=56+(i-1)*39
-            if i==api.tab then
-                rect(-rail+8,top,rail-16,33,{0.08,0.235,0.235})
-                rect(-rail+8,top,3,33,green)
+            local top=59+(i-1)*39
+            local active=i==api.tab
+            if active then
+                rect(-rail+9,top,rail-18,35,{0.085,0.253,0.255},7)
+                rect(-rail+9,top+7,3,21,green)
             end
-            text(-rail+19,top+7,label,i==api.tab and green or dim,rail-26)
+            text(-rail+19,top+10,string.format("%02d",i),active and green or dim,23,true,13)
+            text(-rail+46,top+7,label,active and green or ink,rail-59,false,17,active)
         end
-        text(-rail+18,548,"H   Tutorial",green,rail-24)
-        text(-rail+18,578,"< >   Abas",dim,rail-24)
-        text(20,15,api.title,ink,width-325)
-        text(width-300,15,api.hereName and ("AQUI   /   "..api.hereName) or ("Recados novos   "..p.mail.unread()),api.hereName and green or dim,284)
-        rect(14,48,width-28,32,{0.07,0.105,0.15})
-        text(24,55,"OPÇÕES   /   "..#api.rows,dim,split-44)
-        if #api.rows==0 then text(split+24,55,"DETALHES",green,310) end
-        local count=math.floor((height-163)/29)
-        local offset=math.max(0,api.sel-count)
+        rect(-rail+14,535,rail-28,1,{0.15,0.22,0.28})
+        text(-rail+20,548,"H   Tutorial",green,rail-28)
+        text(-rail+20,577,"< >   Abas",dim,rail-28)
+        text(21,12,api.title,ink,width-337,false,24,true)
+        rect(width-304,10,288,32,{0.07,0.128,0.18},8)
+        local unread=p.mail.unread()
+        local accent=api.hereName and green or (tonumber(unread) or 0)>0 and amber or sky
+        rect(width-291,23,6,6,accent,3)
+        text(width-276,16,api.hereName and ("AQUI   /   "..api.hereName) or ("Recados novos   "..unread),accent,249,false,16)
+        local count=13
+        local offset=math.clamp(api.sel-7,0,math.max(0,#api.rows-count))
         local row=api.rows[api.sel]
+        local a,b=split+10,width-split-24
+        rect(14,54,split-22,478,{0.047,0.078,0.117},9)
+        rect(a,54,b,478,{0.061,0.104,0.15},9)
+        rect(a+14,67,4,17,green)
+        text(a+28,65,row and (api.stats or api.branch or api.card or api.person or api.case or api.tab==3) and row[1] or "DETALHES",green,b-40,false,15,true)
+        text(28,65,"OPÇÕES",dim,195,false,15,true)
+        text(split-105,65,(row and api.sel or 0).." / "..#api.rows,sky,90,true,15,true)
+        rect(25,91,split-47,1,{0.13,0.195,0.25})
+        rect(a+14,91,b-28,1,{0.14,0.22,0.28})
+        if not row then text(29,112,"Sem registros",dim,split-52) end
         for i=1,count do
             local r=api.rows[offset+i]
             if not r then break end
-            local top=93+(i-1)*29
-            if r==row then
-                rect(14,top,split-19,27,{0.075,0.21,0.245})
-                rect(14,top,3,27,green)
-            elseif i%2==0 then rect(14,top,split-19,27,{0.045,0.071,0.11}) end
-            local span=split*(r[2]=="" and 1 or 0.56)-28
-            text(22,top+5,host.ui.measure_text_px and r[1] or crop(r[1],math.floor(span/9)),ink,span)
-            text(split*0.56,top+5,r[2],r[3] and green or dim,split*0.44-12)
+            local top=98+(i-1)*33
+            local selected=r==row
+            if selected then
+                rect(19,top,split-36,31,{0.082,0.245,0.258},6)
+                rect(19,top+4,3,23,green)
+            elseif i%2==0 then rect(19,top,split-36,31,{0.059,0.097,0.142},5) end
+            local value=tostring(r[2] or "")
+            if p.tr then value=p.tr(value) end
+            local measured=host.ui.measure_text_px and host.ui.measure_text_px(value,math.round(16*scale),1)
+            local span=value=="" and 0 or math.min(246,math.ceil(measured and measured/scale or #value*9)+4)
+            local edge=split-43
+            local tone=value:match("^%s*%-[%d$]") and red or selected and green or r[3] and sky or dim
+            text(32,top+5,r[1],selected and green or ink,edge-span-44,false,17,selected)
+            if span>0 then text(edge-span,top+6,value,tone,span,true,16,selected) end
+            if r[3] then text(split-36,top+6,">",selected and green or dim,17,true,15,true) end
         end
         if #api.rows>count then
-            local bar=math.floor(count*29*count/#api.rows)
-            rect(split-3,93,3,count*29,{0.12,0.18,0.21})
-            rect(split-3,93+math.floor((count*29-bar)*offset/(#api.rows-count)),3,bar,green)
+            local bar=math.max(16,math.floor(count*33*count/#api.rows))
+            rect(split-12,98,3,count*33,{0.13,0.18,0.24})
+            rect(split-12,98+math.floor((count*33-bar)*offset/(#api.rows-count)),3,bar,green)
         end
-        local a,b=split+10,width-split-24
-        rect(a,93,b,height-166,{0.06,0.09,0.135})
         local function lines(label,top,limit,color)
             if p.tr then label=p.tr(label) end
             local line,n="",0
-            for word in tostring(label):gmatch("%S+") do
-                if #line+#word>31 and #line>0 then
-                    text(a+14,top+n*23,line,color,b-28,true)
+            local size=math.round(17*scale)
+            local function fits(v)
+                local px=host.ui.measure_text_px and host.ui.measure_text_px(v,size,color==green and 1 or 0)
+                return (px or #v*9*scale)<=(b-29)*scale
+            end
+            for word in tostring(label or ""):gmatch("%S+") do
+                local nextLine=line=="" and word or line.." "..word
+                if line~="" and not fits(nextLine) then
+                    text(a+14,top+n*23,line..(n==limit-1 and "..." or ""),color,b-28,true)
                     n+=1
                     if n>=limit then return end
-                    line=""
-                end
-                line=line=="" and word or line.." "..word
+                    line=word
+                else line=nextLine end
             end
             text(a+14,top+n*23,line,color,b-28,true)
         end
-        if row and row[5] then
+        if api.mapping then
+            text(a+14,112,"Mapeador FIRMA",green,b-28,false,20,true)
+            lines(mapper.message,158,4,sky)
+            lines("1. Marcar entrada",266,2,ink)
+            lines("Perto da porta",304,2,dim)
+            lines("2. Cadastrar interior",365,2,ink)
+            lines("Dentro, a pe",402,2,dim)
+        elseif row and row[5] then
             local v=row[5]
             text(a+14,112,v[2],dim,b-28)
-            text(a+14,153,v[4],green,b-28)
+            text(a+14,153,v[4],green,b-28,false,19,true)
             text(a+14,192,v[3],ink,b-28)
-            local line,y1="",246
-            for word in v[5]:gmatch("%S+") do
-                if #line+#word>29 then text(a+14,y1,line,ink,b-28);line="";y1+=26 end
-                line=line=="" and word or line.." "..word
-            end
-            text(a+14,y1,line,ink,b-28)
+            lines(v[5],238,12,ink)
         elseif api.card then
             local c=api.card
             text(a+14,110,c.name,green,b-28)
             local ok,shown=false,false
-            if host.ui.draw_image and c.id and c.id:match("^%x+$") then
-                ok,shown=pcall(host.ui.draw_image,"firma_imoveis/"..c.id..".jpg",x+(a+14)*scale,y+149*scale,(b-28)*scale,174*scale,1,1,1,1)
+            local imageId=c.id and c.id:match("^field(%d+)$")
+            if imageId then imageId=string.format("F%02d",tonumber(imageId)) else imageId=c.id end
+            if host.ui.draw_image and imageId and imageId:match("^%x+$") then
+                ok,shown=pcall(host.ui.draw_image,"firma_imoveis/"..imageId..".jpg",x+(a+14)*scale,y+149*scale,(b-28)*scale,174*scale,1,1,1,1)
             end
-            if not ok or not shown then text(a+14,217,c.kind or "Imovel",dim,b-28) end
+            if not ok or not shown then
+                rect(a+14,149,b-28,174,{0.04,0.077,0.115},8)
+                text(a+30,215,c.name,sky,b-60,false,20,true)
+                text(a+30,246,c.kind or "Imovel",dim,b-60)
+            end
             text(a+14,344,c.kind or "Imovel",dim,b-28)
-            text(a+14,383,money(c.price or 0),green,b-28)
+            text(a+14,378,money(c.price or 0),green,b-28,true,22,true)
             text(a+14,421,"Capacidade   "..tostring(c.capacity or "--").." un.",ink,b-28)
             text(a+14,463,c.meters and c.meters>=0 and ("Distancia   "..c.meters.." m") or "GPS indisponivel",dim,b-28)
         elseif api.overview then
             local net=api.net
+            local result=net.income-net.expense
+            local tone=result<0 and red or green
             local peak=math.max(1,net.income,net.expense,net.payroll)
-            text(a+16,112,"HOJE   /   "..net.open.." de "..net.homes.." abertas",green,b-30)
-            for i,t in ipairs({{"Receita",net.income,green},{"Despesas",net.expense,red},{"Folha diaria",net.payroll,dim}}) do
-                local top=163+(i-1)*72
-                text(a+16,top,t[1],dim,129)
-                text(a+153,top,money(t[2]),ink,b-164)
-                rect(a+16,top+31,b-32,8,{0.14,0.20,0.26})
-                if t[2]>0 then rect(a+16,top+31,(b-32)*t[2]/peak,8,t[3]) end
+            text(a+16,108,"HOJE   /   "..net.open.." de "..net.homes.." abertas",dim,b-32,false,16)
+            rect(a+13,138,b-26,88,{0.034,0.070,0.106},8)
+            text(a+27,149,"Operação das bocas",dim,b-54,false,16)
+            text(a+27,174,signed(result,money),tone,b-54,true,26,true)
+            for i,t in ipairs({{"Receita",net.income,green},{"Custo operacional",net.expense,red},{"Folha diária",net.payroll,sky}}) do
+                local top=243+(i-1)*59
+                text(a+16,top,t[1],ink,168,false,16)
+                text(a+188,top,money(t[2]),t[3],b-199,true,16,true)
+                rect(a+16,top+28,b-32,6,{0.14,0.20,0.26},3)
+                if t[2]>0 then rect(a+16,top+28,(b-32)*t[2]/peak,6,t[3],3) end
             end
-            text(a+16,389,"Resultado",dim)
-            text(a+16,416,signed(net.income-net.expense,money),net.income>=net.expense and green or red,b-28)
-            text(a+16,463,"Caixa   "..money(net.cash),ink,b-28)
-            local ratio=net.income>0 and math.floor(100*(net.income-net.expense)/net.income) or nil
-            text(a+16,497,"Margem hoje   "..(ratio and ratio.."%" or "--"),dim,b-28)
+            rect(a+16,422,b-32,1,{0.16,0.23,0.29})
+            text(a+16,440,"Caixa   "..money(net.cash),ink,b-32,false,18,true)
+            local ratio=net.income>0 and math.floor(100*result/net.income) or nil
+            text(a+16,478,"Margem hoje   "..(ratio and ratio.."%" or "--"),ratio and tone or dim,b-32)
         elseif api.tab==3 and not p.view then
             local xmin,xmax,ymin,ymax=math.huge,-math.huge,math.huge,-math.huge
             for _,r in ipairs(api.rows) do
@@ -859,9 +939,16 @@ function M.new(host,p,office,money,key)
             end
             text(a+12,height-104,api.stats.closed.."/"..api.period.." dias registrados",dim)
         else
-            text(a+12,110,"REDE    "..api.net.open.."/"..api.net.homes.." abertas",green)
-            text(a+12,145,"Caixa    "..money(api.net.cash))
-            text(a+12,174,"Hoje    "..signed(api.net.income-api.net.expense,money))
+            local net=api.net
+            local result=net.income-net.expense
+            text(a+14,105,"REDE    "..net.open.."/"..net.homes.." abertas",dim,b-28,false,15,true)
+            local tile=(b-36)/2
+            for j,data in ipairs({{"Caixa",money(net.cash),sky},{"Hoje",signed(result,money),result<0 and red or green}}) do
+                local left=a+14+(j-1)*(tile+8)
+                rect(left,132,tile,66,{0.036,0.075,0.114},7)
+                text(left+10,139,data[1],dim,tile-18,false,15)
+                text(left+10,162,data[2],data[3],tile-18,true,18,true)
+            end
             if api.person then
                 local w=api.person
                 text(a+12,221,"REGISTRO   "..w.id,green,b-24)
@@ -884,15 +971,24 @@ function M.new(host,p,office,money,key)
                 end
             end
         end
-        if row then
-            local caption=row[1]..(row[2]~="" and ("   /   "..tostring(row[2])) or "")
-            text(a+12,55,caption,green,b-24)
+        local hint=p.message or api.filterHint or api.note or (api.overview and row and row[3] and describe(row,api)) or (api.tab==9 and "F   Alternar entre todos e disponiveis") or (row and row[3] and row[1]..(row[2]~="" and "   /   "..row[2] or "") or "H   Tutorial detalhado")
+        local tone=p.ask and amber or p.message and green or dim
+        rect(14,540,width-28,29,p.ask and {0.22,0.15,0.08} or {0.062,0.10,0.145},6)
+        text(25,544,hint,tone,width-48,false,16)
+        local function keycap(left,key,label,room)
+            local span=math.max(42,#key*8+16)
+            rect(left,577,span,25,{0.12,0.19,0.245},5)
+            text(left+8,580,key,ink,span-12,true,14,true)
+            text(left+span+8,580,label,dim,room-span-12,false,15)
         end
-        rect(14,height-70,width-28,1,{0.13,0.19,0.25})
-        text(20,height-58,crop(p.message or api.filterHint or api.note or (api.overview and "H   Tutorial detalhado") or (api.tab==9 and "F   Alternar entre todos e disponiveis") or "",math.floor((width-120)/9)),green)
-        text(width-95,height-58,api.sel.." / "..#api.rows,dim)
-        text(20,height-31,api.tab==10 and "Cima / baixo   Traje     Enter   Salvar     P   Provar     Backspace   Voltar" or "< > Abas    Cima / baixo Selecionar    Enter Abrir    Backspace Voltar",dim,width-245)
-        text(width-218,height-31,"PgUp / PgDn   Tamanho",dim,210)
+        if row and row[3] then keycap(16,"Enter",p.ask and "Confirmar" or api.tab==10 and "Salvar" or "Selecionar",188)
+        else text(24,580,row and "Leitura" or "Sem ações",dim,164,false,15) end
+        keycap(204,"Backspace","Voltar",185)
+        keycap(391,"PgUp / PgDn","Tamanho",212)
+        if api.tab==10 then keycap(610,"P","Provar",158)
+        elseif api.tab==3 then keycap(610,"G","GPS",158)
+        else keycap(603,"Home / End","Início / fim",222) end
+        text(831,580,"Cima / baixo",dim,117,false,15)
     end
     return api
 end
