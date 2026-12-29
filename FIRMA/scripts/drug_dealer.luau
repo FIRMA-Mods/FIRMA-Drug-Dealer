@@ -269,6 +269,12 @@ local TAG = "drug_dealer: "
 -- PT-BR: drug names stay English in the code (they are keys); on screen they are shown in Portuguese.
 local PT_DRUGS = { Weed = "Maconha", Cocaine = "Cocaína", Acid = "Ácido", Crystal = "Cristal", Shrooms = "Cogumelos",
 	Steroids = "Esteroides", Joint = "Baseado" }
+CONFIG.labLanguage=require("firma_i18n").new(vise,require)
+pcall(vise.events.on,"firma_language",function(code)
+    if CONFIG.labLanguage.code~=code and CONFIG.labLanguage.set(code,false) then
+        pcall(vise.storage.set,"firma_language",code)
+    end
+end)
 local function pt_names(s)
 	if type(s) ~= "string" then
 		return s
@@ -2101,7 +2107,11 @@ local function l_rows()
     local rows, words = table.create(n), table.create(n)
     for row = 1, n do
         words[row] = l_words(row)
-        local shown = pt_names(words[row])      -- PT-BR: drug names in Portuguese on the game's list
+        local shown = pt_names(words[row])
+        if l_kind==2 and CONFIG.labLanguage.code~="pt" then
+            shown=CONFIG.labLanguage.text(shown)
+            words[row]=shown
+        end      -- PT-BR: drug names in Portuguese on the game's list
         rows[row] = { text = row_key(shown) or shown, enabled = l_can(row) }
     end
     return rows, table.concat(words, "\n"), n
@@ -2956,9 +2966,10 @@ function stove_drop()
 end
 
 local function stove_make(i)
+    CONFIG.stoveLocale=CONFIG.labLanguage.code
     local kn = K_NAME[string.format("%.1f,%.1f", kitchens[i], kitchens[i + 1])]
     local ok, id = pcall(Prompt.at, kitchens[i], kitchens[i + 1], kitchens[i + 2] + CONFIG.stove_up,
-        pt_names(kn == "Cooker" and "Fogão" or kn or CONFIG.stove_words))
+        CONFIG.labLanguage.text(pt_names(kn == "Cooker" and "Fogão" or kn or CONFIG.stove_words)))
     if ok and type(id) == "number" then
         stove_id, stove_at = id, i
         vise.log(TAG .. string.format("the stove's prompt (%d) is at %.1f %.1f %.1f", id, kitchens[i], kitchens[i + 1],
@@ -2989,7 +3000,7 @@ local function stove_step(ped)
     local i, d2 = nearest_kitchen()
     local ok, veh = pcall(N, "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b", ped, false)
     local want = have_pos and not down and i > 0 and d2 < 15 * 15 and not (ok and veh == true)
-    if not want or (stove_id ~= nil and stove_at ~= i) then
+    if not want or (stove_id ~= nil and (stove_at ~= i or CONFIG.stoveLocale~=CONFIG.labLanguage.code)) then
         stove_drop()
     elseif stove_id ~= nil and tick % 100 == 9 and not Prompt.exists(stove_id) then
         stove_id, stove_at = nil, 0      -- the game dropped it (a save was loaded): made again

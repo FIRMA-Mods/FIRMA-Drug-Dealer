@@ -156,11 +156,16 @@ local function member(host,team,slot,primary)
         if now<nextPoll then return end
         nextPoll=now+0.5
         if not host.native or not host.native.call then state="VISE indisponível";return end
-        local me=call("PLAYER::PLAYER_PED_ID","->h")
-        if not valid(me) or call("ENTITY::IS_ENTITY_DEAD","h->b",me)~=false then
+        local me=team.frame==now and team.player or call("PLAYER::PLAYER_PED_ID","->h")
+        if not team.checked or team.frame~=now then
+            team.alive=valid(me) and call("ENTITY::IS_ENTITY_DEAD","h->b",me)==false
+            if team.alive then team.x,team.y,team.z=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",me,false) end
+            team.checked=true
+        end
+        if not team.alive then
             api.clear();nextPoll,state=now+2,"Aguardando jogador";return
         end
-        local x,y,z=call("ENTITY::GET_ENTITY_COORDS","h,b->v3",me,false)
+        local x,y,z=team.x,team.y,team.z
         if not z then return end
         local u=unit
         if not u then
@@ -303,6 +308,7 @@ function M.new(host)
         team.inside=(call("INTERIOR::GET_INTERIOR_FROM_ENTITY","h->i32",me) or 0)>0
         local veh=call("PED::GET_VEHICLE_PED_IS_USING","h,b->h",me,false)
         team.vehicle=veh and host.native.handle_valid(veh) and call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",me,false,false,false) and veh or nil
+        team.player,team.frame,team.checked=me,now,false
         for _,m in ipairs(members) do m.step(now,true) end
     end
     return api

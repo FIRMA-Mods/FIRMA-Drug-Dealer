@@ -54,7 +54,7 @@ local CONFIG = {
 	door_prompt = 3,                   -- the door's prompt shows within this many metres of the door
 	scan_range = 70,                   -- a house's door is looked for once you are this close (the game has loaded it)
 	scan_close = 15,                   -- and once more from this close if it was not found from farther
-	scan_per_tick = 150,               -- door models asked about each tick while looking
+	scan_per_tick = 50,                -- door models asked about each tick while looking
 	rays = true,                       -- set 176e: find front doors with short rays around you
 	ray_range = 30,
 	front_near = 8,                    -- a door hit from outside within this many metres of a house's place is its front door
@@ -2283,25 +2283,35 @@ for _, dz in { -2.0, 1.0, 4.0 } do
 		end
 	end
 end
-local grid_at = 0
+-- One cursor per property. Sharing it can skip entire strips in overlapping grids.
+local grid_at = {cursor={},retry={},out=buffer.create(16)}
 local function clear_step(ped)
     firma.residents.step(tick,ped,firma.accessAllowed,inn_of,px,py,pz)
     local function sweep(k,s)
-        if (s.at[1]-px)^2+(s.at[2]-py)^2 >= CONFIG.clear_near^2 then return end
-        if properties[k] and (not inn_of[k] or inn_of[k]==0 or tick%90==2) then
-            inn_of[k]=inn_at(s.at[1],s.at[2],s.at[3])
-            if inn_of[k]==0 then return end
+        local d2=(s.at[1]-px)^2+(s.at[2]-py)^2
+        if d2>=CONFIG.clear_near^2 then return end
+        local close=d2<=20^2 or here==k
+        if properties[k] then
+            if not close and inn_of[k]==0 and tick<(grid_at.retry[k] or 0) then return end
+            if not inn_of[k] or inn_of[k]==0 or tick%90==2 then
+                inn_of[k]=inn_at(s.at[1],s.at[2],s.at[3])
+                if inn_of[k]==0 then grid_at.retry[k]=tick+30;return end
+                grid_at.retry[k]=nil
+            end
         end
-        for _ = 1, CONFIG.clear_batch do
-				grid_at = grid_at % #GRID + 1
-				local g = GRID[grid_at]
-				local out = buffer.create(16)
-				local ok, found = pcall(N, "PED::GET_CLOSEST_PED", "v3,f32,b,b,buf,b,b,b,b->b", s.at[1] + g[1], s.at[2] + g[2], s.at[3] + g[3],
+        local cursor=grid_at.cursor[k] or 0
+        local out=grid_at.out
+        for _=1,(close and CONFIG.clear_batch or math.max(1,CONFIG.clear_batch//4)) do
+                cursor=cursor%#GRID+1
+                local g=GRID[cursor]
+                buffer.fill(out,0,0)
+                local ok, found = pcall(N, "PED::GET_CLOSEST_PED", "v3,f32,b,b,buf,b,b,b,b->b", s.at[1] + g[1], s.at[2] + g[2], s.at[3] + g[3],
 					1.8, true, true, out, false, true, true, true)
 				if ok and found == true then
 					clear_one(buffer.tostring(out), ped, k)
-				end
-			end
+                end
+        end
+        grid_at.cursor[k]=cursor
     end
     for k,s in CONFIG.spots do
         if not properties[k] then sweep(k,s) end

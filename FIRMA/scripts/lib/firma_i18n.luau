@@ -4,6 +4,43 @@ local languages={pt=0,en=1,es=2,fr=3,ru=4,pl=5,de=6,it=7}
 local order={"pt","en","es","fr","ru","pl","de","it"}
 local names={pt="Português",en="English",es="Español",fr="Français",ru="Русский",pl="Polski",de="Deutsch",it="Italiano"}
 local fixed={
+    ["voce so pode fazer isso num laboratorio seu."]={"You need your own lab.","Necesitas tu propio laboratorio.","Il faut votre propre labo.","Нужна своя лаборатория.","Potrzebujesz własnego laboratorium.","Du brauchst ein eigenes Labor.","Serve un tuo laboratorio."},
+    ["chegue mais perto do laboratorio."]={"Move closer to the lab.","Acércate al laboratorio.","Approchez du labo.","Подойдите к лаборатории.","Podejdź do laboratorium.","Geh näher ans Labor.","Avvicinati al laboratorio."},
+    ["labhand263"]={"in hand","en mano","en main","в руках","w ręku","in der Hand","in mano"},
+    ["lablocus263"]={"in lab","en laboratorio","au labo","в лаборатории","w laboratorium","im Labor","in laboratorio"},
+    ["labadjust263"]={"Adjust amount, press","Ajusta y pulsa","Ajustez puis appuyez sur","Укажите количество и нажмите","Ustaw ilość i naciśnij","Menge wählen, dann","Regola e premi"},
+    ["labtake263"]={"Take","Retirar","Retirer","Забрать","Weź","Entnehmen","Preleva"},
+    ["labstore263"]={"Store","Guardar","Stocker","Оставить","Odłóż","Einlagern","Deposita"},
+    ["fracionar um"]={"Split one","Dividir uno","Fractionner une unite","Разделить одну","Podziel jedną","Eine aufteilen","Dividi una dose"},
+    ["fracionar uma"]={"Split one","Dividir uno","Fractionner une unite","Разделить одну","Podziel jedną","Eine aufteilen","Dividi una dose"},
+    ["fracionar tudo"]={"Split all","Dividir todo","Tout fractionner","Разделить всё","Podziel wszystko","Alles aufteilen","Dividi tutto"},
+    ["embalar um grama"]={"Pack 1 g","Envasar 1 g","Emballer 1 g","Упаковать 1 г","Zapakuj 1 g","1 g verpacken","Confeziona 1 g"},
+    ["embalar 1 g"]={"Pack 1 g","Envasar 1 g","Emballer 1 g","Упаковать 1 г","Zapakuj 1 g","1 g verpacken","Confeziona 1 g"},
+    ["guardar no laboratorio"]={"Store in lab","Guardar en laboratorio","Stocker au labo","Оставить в лаборатории","Zostaw w laboratorium","Im Labor lagern","Deposita in laboratorio"},
+    ["tirar do laboratorio"]={"Take from lab","Retirar del laboratorio","Retirer du labo","Забрать из лаборатории","Weź z laboratorium","Aus Labor holen","Ritira dal laboratorio"},
+    ["guardar no fogao"]={"Store at stove","Guardar en cocina","Stocker dans la cuisine","Оставить у плиты","Zostaw przy kuchence","Am Herd lagern","Deposita ai fornelli"},
+    ["tirar do fogao"]={"Take from stove","Retirar de cocina","Retirer de la cuisine","Забрать у плиты","Weź przy kuchence","Vom Herd holen","Ritira dai fornelli"},
+    ["cozinhar"]={"Cook","Cocinar","Cuisiner","Готовить","Gotuj","Kochen","Cucina"},
+    ["remover este laboratorio"]={"Remove this lab","Eliminar laboratorio","Supprimer ce labo","Убрать лабораторию","Usuń laboratorium","Labor entfernen","Rimuovi laboratorio"},
+    ["batizar seu produto"]={"Cut product","Adulterar producto","Couper le produit","Разбавить продукт","Rozcieńcz produkt","Produkt strecken","Taglia il prodotto"},
+    ["mover este fogao para onde voce esta"]={"Move stove here","Mover cocina aquí","Déplacer la cuisinière ici","Переместить плиту сюда","Przenieś kuchenkę tutaj","Herd hierher versetzen","Sposta qui i fornelli"},
+    ["tudo"]={"All","Todo","Tout","Всё","Wszystko","Alles","Tutto"},
+    ["fogao"]={"Stove","Cocina","Cuisinière","Плита","Kuchenka","Herd","Fornelli"},
+    ["laboratorio"]={"Lab","Laboratorio","Labo","Лаборатория","Laboratorium","Labor","Laboratorio"},
+    ["com voce, guardado aqui (seguro se morrer), na mao."]={"Bag / Lab (kept after death) / In hand","Bolsa / Laboratorio (seguro al morir) / Mano","Sac / Labo (conservé après la mort) / En main","Сумка / Лаборатория (сохраняется после смерти) / В руках","Torba / Laboratorium (zostaje po śmierci) / W ręku","Tasche / Labor (bleibt nach Tod) / Hand","Borsa / Laboratorio (al sicuro dopo la morte) / Mano"},
+    ["fracione oncas, embale baseados e saquinhos, guarde."]={"Split items, pack joints or bags, or store stock.","Divide, empaqueta o guarda el producto.","Fractionnez, emballez ou stockez la marchandise.","Разделите, упакуйте или оставьте товар.","Podziel, zapakuj lub odłóż towar.","Ware aufteilen, verpacken oder lagern.","Dividi, confeziona o conserva il prodotto."},
+    ["enter numa droga faz"]={"Enter on item","Enter sobre el producto","Enter sur le produit","Enter на товаре","Enter na produkcie","Enter am Produkt","Enter sul prodotto"},
+    ["a numa droga faz"]={"A on item","A sobre el producto","A sur le produit","A на товаре","A na produkcie","A am Produkt","A sul prodotto"},
+    ["x numa droga faz"]={"X on item","X sobre el producto","X sur le produit","X на товаре","X na produkcie","X am Produkt","X sul prodotto"},
+    ["setas mover enter usar esc sair"]={"Arrows Move    Enter Select    Esc Close"},
+    ["setas ajustar enter ok backspace voltar esc sair"]={"Arrows Adjust   Enter OK   Backspace Back   Esc Close"},
+    ["mover direcional escolher a fechar b"]={"D-pad Move   A Select   B Close"},
+    ["mover direcional escolher x fechar o"]={"D-pad Move   X Select   O Close"},
+    ["quantia direcional (cima/baixo 10) ok a voltar b"]={"D-pad Amount (Up/Down 10)   A OK   B Back"},
+    ["quantia direcional (cima/baixo 10) ok x voltar o"]={"D-pad Amount (Up/Down 10)   X OK   O Back"},
+    ["maconha"]={"Weed","Marihuana","Cannabis","Трава","Marihuana","Gras","Erba"},["cocaina"]={"Cocaine","Cocaína","Cocaïne","Кокаин","Kokaina","Kokain","Cocaina"},["acido"]={"Acid","Ácido","Acide","Кислота","Kwas","Säure","Acido"},["cristal"]={"Crystal","Cristal","Cristal","Кристалл","Kryształ","Kristall","Cristallo"},
+    ["cogumelos"]={"Shrooms"},["vapes de thc"]={"THC Vapes"},["esteroides"]={"Steroids"},
+
     ["Compare os planos de segurança, chame a equipe ou dispense os agentes."]={"Compare plans, call your guards or stand them down.","Compara planes, llama a tus agentes o retíralos.","Comparez les offres, appelez ou renvoyez vos agents."},
     ["Altere o idioma do painel e do aplicativo."]={"Change the dashboard and app language.","Cambia el idioma del panel y de la aplicación.","Modifiez la langue du panneau et de l’application."},
     ["Alterne entre instalação automática e manual em todos os imóveis."]={"Switch between automatic and manual placement for all properties.","Cambia entre instalación automática y manual en todas las propiedades.","Choisissez le placement automatique ou manuel pour tous les biens."},
@@ -106,6 +143,13 @@ function M.new(host,loadModule)
     end
     local function translate(s)
         local key=fold(s)
+        if key:match(" no lab %d+ na mao$") then
+            return (s:gsub(" no lab"," "..dict.lablocus263):gsub(" na mao$"," "..dict.labhand263))
+        end
+        local item,verb,button=key:match("^quanto de (.-) (%a+)%? ajuste e aperte (%a+)%.$")
+        if item and (verb=="guardar" or verb=="tirar") then
+            return (verb=="guardar" and dict.labstore263 or dict.labtake263).." "..(dict[item] or item).."? "..dict.labadjust263.." "..(button=="enter" and "Enter" or button:upper()).."."
+        end
         local direct=dict[key]
         if direct then return (s:match("^%s*") or "")..direct..(s:match("%s*$") or "") end
         local tokens,ends={},{}

@@ -3,13 +3,16 @@
 local M={settings={arrival=180,interval=1300,stay=1100,range=45}}
 local clients={"13bb5f7616899f6d","2a183feb65e84a8c","6f4a92e77592f563","2d0764b63ae0cb7e"}
 local suppliers={"cb497456903293de","f77e3d519688c722","d224e0da84676162"}
+local cachedStock,cachedTotal
 local function stock(panel,k)
     for _,row in ipairs(panel.homes or {}) do
         if row[1]~=k then continue end
         local text=row[14]
+        if text==cachedStock then return cachedTotal end
         if not text or text=="" then return end
         local total=0
         for v in tostring(text):gmatch("[^,]+") do total+=math.max(0,tonumber(v) or 0) end
+        cachedStock,cachedTotal=text,total
         return total
     end
 end

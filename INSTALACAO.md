@@ -1,4 +1,4 @@
-# FIRMA 2.6.2 · Windows x64
+# FIRMA 2.6.3 · Windows x64
 
 GTA VI 1.0.2.1 · VISE 1.0.1 · Ctrl + J → L → Language · H
 

@@ -2409,9 +2409,13 @@ local function real_step(warming)
 end
 
 -- ---- Keys ----
+inbox.keyTicks,inbox.keyValues={},{}
 local function down(key)
+	if key==nil then return false end
+	if inbox.keyTicks[key]==tick then return inbox.keyValues[key] end
 	local ok, value = pcall(vise.input.is_key_down, key)
-	return ok and value == true
+	inbox.keyTicks[key],inbox.keyValues[key]=tick,ok and value==true
+	return inbox.keyValues[key]
 end
 
 -- True on the tick a key goes down. `slot` keeps its last state: 1 menu, 2 left, 3 right,

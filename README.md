@@ -2,15 +2,13 @@
 
 Single-player management for GTA VI. Run properties, track stock across locations, manage your crew and contest rival territories. Use the phone for shortcuts or open the full dashboard with **Ctrl + J**.
 
-## What's new in 2.6.2
+## What's new in 2.6.3
 
-This release fixes a startup error that could prevent the dashboard and phone app from opening on VISE. Personal guards now wait for you to take the wheel, skip occupied seats and regroup if they turn hostile toward you.
+The stove and splitting menu now follow your FIRMA language. Packing, storage and withdrawal options have been updated across all eight languages. Reduced repeated checks for NPCs, doors, escorts, lighting, stock and keyboard input. To change languages, put your phone away, press Ctrl + J, then L.
 
-Italian joins Portuguese, English, Spanish, French, Russian, Polish and German. Put your phone away, press **Ctrl + J**, then **L**. Choose a language with the arrow keys and press **Enter** to save. [Release notes](CHANGELOG.md)
+## Source code · 2.6.3
 
-## Source code · 2.6.2
-
-This snapshot corresponds to the FIRMA 2.6.2 package. Personal saves and local development builds are excluded.
+This snapshot corresponds to the FIRMA 2.6.3 package. Personal saves and local development builds are excluded.
 
 - [Gameplay and UI](FIRMA/scripts/) — the Luau files are the runtime source, including the [management modules](FIRMA/scripts/lib/).
 - [Native plugin](source/plugin/) — C sources and headers for drug-inv.asi. Use the included build.bat from the plugin directory with Visual Studio 2022 C++ Build Tools for x64. The plugin binary is unchanged from the previous version. Builds may have different timestamps.
@@ -44,6 +42,6 @@ Close the game first. Use **Verificar.bat** to check files, **Restaurar.bat** to
 
 Original contributions © 2026 FIRMA Mods · [CC BY-NC 4.0](LICENSE.txt) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
 
-2.6.2 ZIP SHA-256: d4550c9226c3d196a46dc496d7d7a343f23bd46831ded59cff35b0b725f6a0bb
+2.6.3 ZIP SHA-256: 5dcd72caeed439c1e132d5cb4be8fe8a54ad3141ce5b72a0fc2cddae7f48c2c8
 
 A non-commercial adaptation of ViceHustling 1.7.1 by sylvester © 2026, under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Changes include property management, the dashboard, territory mechanics, translations and installation tools. Third-party assets remain subject to their own terms. Independent fan project.

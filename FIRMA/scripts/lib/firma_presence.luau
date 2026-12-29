@@ -314,10 +314,12 @@ function M.new(host,biz,panel,refresh,allies,field,visits,decor,uniformModel)
     end
     local function reconcile()
         local nearest,best,staff=nil,math.huge,nil
+        local far=true
         if player then
             for k,h in pairs(locations) do
                 local s=biz.get(k)
                 local d=distance(h.at,player)
+                if d<(M.range+70)^2 then far=false end
                 if s and (s.inside or (s.open and #s.staff>0)) and d<(M.range+(h==home and 12 or 0))^2 then
                     -- A closed warehouse can still be inspected even without employees.
                     local score=d-(s.inside and (M.range+13)^2 or 0)
@@ -325,6 +327,7 @@ function M.new(host,biz,panel,refresh,allies,field,visits,decor,uniformModel)
                 end
             end
         end
+        if player and far and not nearest and not home then nextCheck+=15 end
         if home~=nearest then p.clear();home=nearest end
         if not home then return end
         obstacles=decor and decor.obstacles(home.k) or {}

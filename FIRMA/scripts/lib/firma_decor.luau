@@ -504,7 +504,9 @@ function M.new(host,biz,panel,refresh)
         end
     end
     local nextShelfCheck={}
+    local lamps,fixtures,expires,scanAt,rows={},{},0,0,nil
     function d.clear()
+        expires,scanAt=0,0
         table.clear(nextShelfCheck)
         probe={}
         for i=1,M.limit do show(i,nil) end
@@ -587,19 +589,33 @@ function M.new(host,biz,panel,refresh)
         if alert and alarming~=k then sound() end
         alarming=alert and k or nil
         if lightFailed or not host.native or not host.native.call then return end
+        if tick>=expires then
+            expires=tick+10
+            table.clear(lamps)
+            table.clear(fixtures)
+            for _,a in pairs(load(k)) do
+                if a.model==38 or a.model==43 or a.model==37 then table.insert(fixtures,a) end
+            end
+        end
         local function lamp(key,r,g,b,z,radius,power)
             if s.effects[key]==0 then return end
-            local a=biz.equipmentPosition(k,key)
-            if not a then return end
-            local h=math.rad(a.h)
+            local a=lamps[key]
+            if not a then
+                local pos=biz.equipmentPosition(k,key)
+                if not pos then return end
+                local h=math.rad(pos.h)
+                a={x=pos.x-0.12*math.sin(h),y=pos.y+0.12*math.cos(h),z=pos.z}
+                lamps[key]=a
+            end
             local ok,result=pcall(host.native.call,"GRAPHICS::DRAW_LIGHT_WITH_RANGE","v3,i32,i32,i32,f32,f32->",
-                a.x-0.12*math.sin(h),a.y+0.12*math.cos(h),a.z+z,r,g,b,radius,power)
+                a.x,a.y,a.z+z,r,g,b,radius,power)
             if not ok or result==false then lightFailed=true end
         end
-        for _,a in pairs(load(k)) do
+        local color
+        for _,a in ipairs(fixtures) do
             if a.model==38 or a.model==43 or a.model==37 and s.generator then
                 local light=a.model~=37
-                local color=colors[biz.space and biz.space(k).light or 1] or colors[1]
+                color=color or colors[biz.space and biz.space(k).light or 1] or colors[1]
                 pcall(host.native.call,"GRAPHICS::DRAW_LIGHT_WITH_RANGE","v3,i32,i32,i32,f32,f32->",
                     a.x,a.y,a.z+0.68,light and color[1] or 65,light and color[2] or 220,light and color[3] or 95,light and 3.8 or 0.35,light and 0.7 or 0.17)
             end
@@ -614,6 +630,8 @@ function M.new(host,biz,panel,refresh)
     function d.step(tick,visible)
         clock=tick
         settle()
+        if not active and not draft and not visible and rows==panel.homes and tick<scanAt then return end
+        scanAt,rows=tick+8,panel.homes
         local here
         for _,h in ipairs(panel.homes) do
             local s=biz.get(h[1])

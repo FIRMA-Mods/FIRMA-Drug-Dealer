@@ -1,3 +1,9 @@
+# FIRMA 2.6.3
+
+O forno e o menu de fracionamento agora seguem o idioma da FIRMA. Revisamos as opções de embalagem, armazenamento e retirada nos oito idiomas. Reduzimos consultas repetidas de NPCs, portas, escolta, luzes, estoque e teclado. Para trocar o idioma, guarde o celular, pressione Ctrl + J e depois L.
+
+The stove and splitting menu now follow your FIRMA language. Packing, storage and withdrawal options have been updated across all eight languages. Reduced repeated checks for NPCs, doors, escorts, lighting, stock and keyboard input. To change languages, put your phone away, press Ctrl + J, then L.
+
 # FIRMA 2.6.2
 
 A escolta aguarda o jogador assumir a direção, evita lugares ocupados e se reagrupa se entrar em combate com o jogador. Corrige uma falha de inicialização do painel e do app no VISE sem a biblioteca utf8. Adiciona italiano ao painel, app, tutorial e instalador. Guarde o celular e pressione Ctrl + J, depois L.
