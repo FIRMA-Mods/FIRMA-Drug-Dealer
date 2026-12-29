@@ -87,6 +87,7 @@ local CONFIG = {
 }
 
 local TAG = "drug_menu: "
+CONFIG.glyphs=require("firma_glyphs")
 CONFIG.language=require("firma_i18n").new(vise,require)
 
 -- PT-BR: drug names stay English in the code (they are keys); on screen they are shown in Portuguese.
@@ -112,7 +113,10 @@ do
 		if type(s) ~= "string" then
 			return s
 		end
-        if CONFIG.language.code~="pt" then s=CONFIG.language.text(pt_names(s)) end
+        if not CONFIG.glyphs.valid(s) then return s end
+        local locale=CONFIG.language.code
+        if locale~="pt" then s=CONFIG.language.text(pt_names(s)) end
+        if locale=="ru" or locale=="pl" or locale=="de" then return CONFIG.glyphs.encode(s) end
 		local m = memo[s]
 		if m ~= nil then
 			return m
@@ -144,7 +148,7 @@ end
 -- rectangles in FONT: 95 glyphs (ASCII 32 to 126) on a 5 x 8 grid, two characters a rectangle
 -- ("0" + x + 8 * y, then "0" + (width - 1) + 8 * (height - 1)), a "!" after each glyph; GL
 -- says where each starts. Made by offline-test\gen_font.py. (drug_ui.luau has the same.)
-local FONT = "\z
+CONFIG.FONT = "\z
 	!2Pb0!1@3@!1`3`@4P4!2`93X3I2@0T0!09[9<0C0J0Q0X0!1188P8a1;0B0I0R0T0[0d0!11:0A0!A@30:0Z0c0!C@10:0Z0a0!\z
 	:PI2@0D0P0T0!:PH4!Q1Z0a0!H4!Y9!<0C0J0Q0X0!8P<P12a2C0J0Q0!2`a290!`412<880K0R0Y0!04a2T8;0B0K0X0!3`P4:0A0H0!\z
 	04@3L@a280X0!@HI2a221T890!04Q@<0C0J0!12I2a288<8P8T8!<H12I288a1[0!99Q9!99Q1Z0a0!30:0A0H0Q0Z0c0!@4P4!10:0C0L0S0Z0a0!\z
@@ -156,12 +160,13 @@ local FONT = "\z
 	DXA2H@a2!@PB1I0L0!`3A2Q2H0\\0!1Xb1@2\\0!DP@Ha1[0!@@D@Y0[0b0!@HDHR8a0c0!@0D0I0K0R0Y0[0`0d0!@8D8Q0S0Z0a0h0!\z
 	@4`4K0R0Y0!:8R830I0c0!2`!:8R810K0a0!A0H0J0L0S0!\z
 	"
+CONFIG.FONT ..= CONFIG.glyphs.extra
 local GL, GN = table.create(95, 0), table.create(95, 0)   -- GN: how many rectangles
 do
 	local p = 1
-	for g = 1, 95 do
+	for g = 1, 224 do
 		GL[g] = p
-		while string.byte(FONT, p) ~= 33 do
+		while string.byte(CONFIG.FONT, p) ~= 33 do
 			p += 2
 		end
 		GN[g] = (p - GL[g]) // 2
@@ -338,7 +343,7 @@ do
 		s = pt_ascii(s)       -- PT-BR: the font has ASCII only
 		if REAL then
             if CONFIG.language.code~="pt" then
-                -- Translated phone labels already use the supported glyph set.
+                if CONFIG.sans then s=CONFIG.glyphs.texture(s) elseif s:find("[\128-\255]") then s=s:gsub("[\128-\255]","?") end
             elseif CONFIG.sans then
                 s=s:gsub("%a+",CONFIG.marks)
             elseif not big then accents(x,y,s,r,g,b,a) end
@@ -370,7 +375,7 @@ do
 				local p = GL[string.byte(s, i) - 31]
 				local gx, gy = W(x, y)
 				while p do
-					local u, v = string.byte(FONT, p, p + 1)
+					local u, v = string.byte(CONFIG.FONT, p, p + 1)
 					if u == 33 then
 						break
 					end
@@ -398,13 +403,13 @@ do
 		end
 		local px, py = OX + x * S, OY + y * S + TY
 		if FP == 0 then
-			text(px, py, s, r, g, b, a)
+			text(px, py, CONFIG.glyphs.decode(s), r, g, b, a)
 			return
 		end
 		for i = 1, #s do
 			local p = GL[string.byte(s, i) - 31]
 			while p do
-				local u, v = string.byte(FONT, p, p + 1)
+				local u, v = string.byte(CONFIG.FONT, p, p + 1)
 				if u == 33 then
 					break
 				end
@@ -1342,6 +1347,7 @@ function inbox.panel.changeLanguage()
     local ok,guide=pcall(require,code=="pt" and "firma_guide" or "firma_guide_"..code)
     inbox.desk.guide=ok and guide or require("firma_guide")
     inbox.desk.bookmark=1
+    painted={}
     dirty=true
 end
 inbox.panel.changeLanguage()
@@ -2232,7 +2238,7 @@ function CONFIG.prepareFont()
     if CONFIG.sans or not vise.gameui or not vise.gameui.picture_load or not vise.joaat then return end
     if (CONFIG.nextFont or 0)>tick then return end
     CONFIG.nextFont=tick+180
-    local name="firma_sans_v1"
+    local name="firma_sans_v2"
     local ok,key=pcall(vise.gameui.picture_load,"firma_sans.png",name)
     if not ok or type(key)~="string" then return end
     local id=key:gsub("^0[xX]","")

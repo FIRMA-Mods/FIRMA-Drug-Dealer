@@ -1,8 +1,8 @@
 -- Render-time localization. Save keys, event payloads, amounts and command IDs stay unchanged.
 local M={}
-local languages={pt=0,en=1,es=2,fr=3}
-local order={"pt","en","es","fr"}
-local names={pt="Português",en="English",es="Español",fr="Français"}
+local languages={pt=0,en=1,es=2,fr=3,ru=4,pl=5,de=6,it=7}
+local order={"pt","en","es","fr","ru","pl","de","it"}
+local names={pt="Português",en="English",es="Español",fr="Français",ru="Русский",pl="Polski",de="Deutsch",it="Italiano"}
 local fixed={
     ["Compare os planos de segurança, chame a equipe ou dispense os agentes."]={"Compare plans, call your guards or stand them down.","Compara planes, llama a tus agentes o retíralos.","Comparez les offres, appelez ou renvoyez vos agents."},
     ["Altere o idioma do painel e do aplicativo."]={"Change the dashboard and app language.","Cambia el idioma del panel y de la aplicación.","Modifiez la langue du panneau et de l’application."},
@@ -85,13 +85,13 @@ local function fold(s)
 end
 function M.new(host,loadModule)
     local dict,cache,n={}, {},0
-    local api={code="pt"}
+    local api={code="pt",order=order,names=names}
     local function load(code)
         if not languages[code] then return false end
         if api.code==code then return true end
         local fresh={}
         if code~="pt" then
-            for index=1,4 do
+            for index=1,(languages[code]>3 and 6 or 4) do
                 local ok,result=pcall(loadModule,"firma_words_"..code..index)
                 if not ok or type(result)~="table" then
                     if host.log then host.log("Firma language file unavailable: "..tostring(result)) end
@@ -99,7 +99,7 @@ function M.new(host,loadModule)
                 end
                 for key,val in pairs(result) do fresh[key]=val end
             end
-            for key,values in pairs(fixed) do fresh[fold(key)]=values[languages[code]] end
+            for key,values in pairs(fixed) do if values[languages[code]] then fresh[fold(key)]=values[languages[code]] end end
         end
         api.code,dict,cache,n=code,fresh,{},0
         return true
@@ -136,6 +136,9 @@ function M.new(host,loadModule)
         if cache[s] then return cache[s] end
         if n>=700 then cache,n={},0 end
         local result=translate(s)
+        if languages[api.code]>3 then
+            result=result:gsub("ФИРМА","FIRMA")
+        end
         cache[s],n=result,n+1
         return result
     end
@@ -150,7 +153,7 @@ function M.new(host,loadModule)
         return true
     end
     function api.next()
-        return api.set(order[(languages[api.code]+1)%4+1],true)
+        return api.set(order[(languages[api.code]+1)%#order+1],true)
     end
     local ok,choice=pcall(host.storage.get,"firma_language")
     local good,default=pcall(loadModule,"firma_default_language")

@@ -90,6 +90,7 @@ function M.new(host,p,office,money,key)
         end
     end)
     local function reset()
+        api.languageMenu=nil
         api.mapping=nil
         p.view,p.ask,p.message=nil,nil,nil
         if api.corners then api.corners.reset() end
@@ -222,7 +223,7 @@ function M.new(host,p,office,money,key)
                 add("Estoque apreendido",units.." un.")
             elseif api.tab==1 then
                 api.overview=true
-                if p.language then add("Idioma / Language",p.language.name(),"language") end
+
                 if p.personal then
                     add("Instalação geral",p.personal.auto() and "Automática" or "Manual","private|auto",nil,{"","Instalação geral","Enter para alternar","Todos os imoveis","Aplica a novas pecas e equipamentos. Confira o preco e confirme. Itens instalados podem ser editados manualmente."})
                     add("Escolta","Abrir","private")
@@ -529,18 +530,44 @@ function M.new(host,p,office,money,key)
         if host.native then pcall(host.native.call,"PAD::DISABLE_CONTROL_ACTION","i32,u32,b->",0,0x4CF871D0,true) end
         if api.preview and tick>=api.expires then back() end
         local action
-        for _,button in {37,39,38,40,13,8,80,33,34,71,70,79,72,187,189,107,109,36,35} do
+        for _,button in {37,39,38,40,13,8,80,33,34,71,70,79,72,187,189,107,109,36,35,76} do
             local pressed=down(button)
             if pressed and not previous[button] then action=button end
             if button==38 or button==40 then
                 if not pressed then previous[-button]=nil
                 elseif not previous[button] then previous[-button]=tick+19
-                elseif not api.preview and not api.reading and tick>=(previous[-button] or tick) then
+                elseif not api.preview and not api.reading and not api.languageMenu and tick>=(previous[-button] or tick) then
                     previous[-button]=tick+5
                     if (button==38 and api.sel>1) or (button==40 and api.sel<#api.rows) then action=button end
                 end
             end
             previous[button]=pressed
+        end
+        if api.languageMenu then
+            local lang=p.language
+            local index=api.languageMenu
+            if action==76 or action==8 then api.languageMenu=nil
+            elseif action==38 or action==40 then
+                api.languageMenu=(index-1+(action==38 and -1 or 1))%#lang.order+1
+            elseif action==13 then
+                local target=lang.order[index]
+                local saved=lang.set(target,true)
+                if lang.code~=target then api.langError=true;return true end
+                api.languageMenu=nil
+                p.changeLanguage()
+                if api.reading then
+                    api.reading=math.min(api.reading,#api.guide)
+                    api.page=1
+                end
+                build()
+                p.notice(saved and "Idioma salvo" or "Idioma temporario",tick)
+            end
+            return true
+        elseif action==76 and p.language and not api.preview then
+            p.ask,p.message=nil,nil
+            api.langError=nil
+            api.languageMenu=table.find(p.language.order,p.language.code) or 1
+            return true
         end
         if api.reading then
             if action==8 or action==72 then
@@ -661,6 +688,26 @@ function M.new(host,p,office,money,key)
             end
             host.ui.draw_text(tx,ty,label,col[1],col[2],col[3],1)
         end
+        if api.languageMenu then
+            local lang=p.language
+            local left=math.floor((width-476-rail)/2)
+            rect(left-2,38,480,534,{0.18,0.42,0.42},14)
+            rect(left,40,476,530,{0.035,0.064,0.10},13)
+            text(left+24,61,"L    /    Language",green,332,true,23,true)
+            text(left+370,65,string.upper(lang.code),dim,74,true,17,true)
+            for i,code in ipairs(lang.order) do
+                local top=100+(i-1)*48
+                local selected=api.languageMenu==i
+                rect(left+16,top,444,46,selected and {0.08,0.25,0.26} or {0.06,0.10,0.15},7)
+                if selected then rect(left+16,top+8,4,30,green) end
+                text(left+36,top+12,string.upper(code),selected and green or sky,44,true,16,true)
+                text(left+95,top+10,lang.names[code],ink,250,true,20,selected)
+                if lang.code==code then text(left+383,top+12,"ON",green,52,true,16,true) end
+            end
+            text(left+25,493,api.langError and "Language files unavailable" or "Enter     /     "..lang.names[lang.order[api.languageMenu]],api.langError and red or green,426,true,18,true)
+            text(left+25,532,"Backspace   /   L",dim,416,true,16)
+            return
+        end
         if api.reading then
             local chapter=api.guide[api.reading]
             local lines={}
@@ -687,7 +734,8 @@ function M.new(host,p,office,money,key)
             api.page=math.min(api.page,api.pages)
             rect(0,0,width,height,{0.035,0.055,0.09})
             rect(0,0,width,3,green)
-            text(20,20,"F I R M A   /   TUTORIAL",green)
+            text(20,20,"H   Tutorial",green,136,false,16)
+            text(156,20,"L   Language",sky,140,true,16)
             text(311,20,chapter[1],ink,466,true)
             text(810,20,"Página "..api.page.." / "..api.pages,dim,138)
             rect(14,62,270,472,{0.06,0.09,0.135})
@@ -741,7 +789,10 @@ function M.new(host,p,office,money,key)
             text(-rail+46,top+7,label,active and green or ink,rail-59,false,17,active)
         end
         rect(-rail+14,535,rail-28,1,{0.15,0.22,0.28})
-        text(-rail+20,548,"H   Tutorial",green,rail-28)
+        rect(-rail+10,540,rail-20,31,{0.08,0.20,0.23},6)
+        text(-rail+19,545,"L   Language",green,rail-59,true,16,true)
+        text(-47,546,string.upper(p.language and p.language.code or "pt"),sky,34,true,14,true)
+        text(-rail+18,578,"H   Tutorial",dim,rail-28,false,15)
         text(-rail+20,577,"< >   Abas",dim,rail-28)
         text(21,12,api.title,ink,width-337,false,24,true)
         rect(width-304,10,288,32,{0.07,0.128,0.18},8)

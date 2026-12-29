@@ -45,6 +45,7 @@ local function member(host,team,slot,primary)
         local u=unit
         unit,nextPoll,state=nil,0,"Fora de serviço"
         if not u then return end
+        if u.h and team[u.h]==slot then team[u.h]=nil end
         if u.id then resolve(u);release(u) end
         if owned(u) then
             if u.group then
@@ -110,7 +111,13 @@ local function member(host,team,slot,primary)
         trace("render","modelo="..u.model.." pronto="..tostring(ready).." visivel="..tostring(visible))
         u.hidden=ready==false or visible==false
     end
+    local function protect(u)
+        team[u.h]=slot
+        call("PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS","h,b->",u.h,true)
+        invoke("PED::SET_PED_CAN_ATTACK_FRIENDLY","h,b,b->",u.h,false,false)
+    end
     local function equip(u)
+        protect(u)
         local h=u.h
         local group=call("PED::GET_PED_RELATIONSHIP_GROUP_HASH","h->u32",u.owner)
         if group and group~=0 then call("PED::SET_PED_RELATIONSHIP_GROUP_HASH","h,u32->",h,group) end
@@ -124,7 +131,7 @@ local function member(host,team,slot,primary)
         return ok
     end
     local function attacker(u,h)
-        return valid(h) and h~=u.h and h~=u.owner and call("ENTITY::IS_ENTITY_A_PED","h->b",h)==true
+        return valid(h) and not team[h] and h~=u.h and h~=u.owner and call("ENTITY::IS_ENTITY_A_PED","h->b",h)==true
             and call("PED::IS_PED_A_PLAYER","h->b",h)==false
             and call("ENTITY::IS_ENTITY_DEAD","h->b",h)==false
             and call("PED::IS_PED_IN_COMBAT","h,h->b",h,u.owner)==true
@@ -176,7 +183,11 @@ local function member(host,team,slot,primary)
         if call("ENTITY::IS_ENTITY_DEAD","h->b",u.h)==true then
             api.clear();nextPoll,state=now+60,"Reposição em 1 min";return
         end
-        if now>=(u.redraw or 0) then reveal(u,now) end
+        if call("PED::IS_PED_IN_COMBAT","h,h->b",u.h,me)==true then
+            call("TASK::CLEAR_PED_TASKS","h,b,b->",u.h,true,false)
+            api.clear();nextPoll,state=now+4,"Reagrupando";return
+        end
+        if now>=(u.redraw or 0) then reveal(u,now);protect(u) end
         if u.hidden and now-u.show>=10 and call("PED::IS_PED_ON_FOOT","h->b",me)==true then
             api.clear();nextPoll,state=now+3,"Trocando modelo";return
         end
@@ -204,6 +215,14 @@ local function member(host,team,slot,primary)
                     end
                 end
                 state="Em veiculo";return
+            end
+            if call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32,b->h",target,-1,false)~=me
+                or valid(call("VEHICLE::GET_PED_IN_VEHICLE_SEAT","h,i32,b->h",target,seat,false)) then
+                if u.board then
+                    call("TASK::CLEAR_PED_TASKS","h,b,b->",u.h,true,false)
+                    u.board=nil
+                end
+                state="Aguardando vaga";return
             end
             if now>=(u.board or 0) and call("VEHICLE::IS_VEHICLE_SEAT_FREE","h,i32->b",target,seat) then
                 invoke("TASK::TASK_ENTER_VEHICLE","h,h,i32,i32,f32,i32->",u.h,target,9000,seat,2.0,1)
@@ -283,7 +302,7 @@ function M.new(host)
         if not me or not host.native.handle_valid(me) then return end
         team.inside=(call("INTERIOR::GET_INTERIOR_FROM_ENTITY","h->i32",me) or 0)>0
         local veh=call("PED::GET_VEHICLE_PED_IS_USING","h,b->h",me,false)
-        team.vehicle=veh and host.native.handle_valid(veh) and call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",me,true,false,false) and veh or nil
+        team.vehicle=veh and host.native.handle_valid(veh) and call("PED::IS_PED_IN_ANY_VEHICLE","h,b,b,b->b",me,false,false,false) and veh or nil
         for _,m in ipairs(members) do m.step(now,true) end
     end
     return api

@@ -2,30 +2,30 @@
 param(
  [ValidateSet('install','uninstall','check','rollback')][string]$Mode='install',
  [string]$Target='',
- [ValidateSet('pt','en','es','fr')][string]$Language,
+ [ValidateSet('pt','en','es','fr','ru','pl','de','it')][string]$Language,
  [switch]$Yes,
  [switch]$Detect
 )
 $ErrorActionPreference='Stop'
 $ErrorView='NormalView'
-$codes=@('pt','en','es','fr')
+$codes=@('pt','en','es','fr','ru','pl','de','it')
 if(!$Language){
- $id=Read-Host "FIRMA 2.6    1 Português    2 English    3 Español    4 Français"
- $Language=if($id -match '^[1-4]$'){$codes[[int]$id-1]}else{'pt'}
+ $id=Read-Host "FIRMA 2.6.2    1 Português    2 English    3 Español    4 Français    5 Русский    6 Polski    7 Deutsch    8 Italiano"
+ $Language=if($id -match '^[1-8]$'){$codes[[int]$id-1]}else{'pt'}
 }
 $index=[array]::IndexOf($codes,$Language)
-function Say([string]$pt,[string]$en,[string]$es,[string]$fr){@($pt,$en,$es,$fr)[$index]}
+function Say([string]$pt,[string]$en,[string]$es,[string]$fr,[string]$ru,[string]$pl,[string]$de,[string]$it){@($pt,$en,$es,$fr,$ru,$pl,$de,$it)[$index]}
 $label=@{
- install=(Say 'Instalar ou atualizar' 'Install or update' 'Instalar o actualizar' 'Installer ou mettre à jour')
- uninstall=(Say 'Desinstalar' 'Uninstall' 'Desinstalar' 'Désinstaller')
- check=(Say 'Verificar' 'Verify' 'Verificar' 'Vérifier')
- rollback=(Say 'Restaurar a última operação' 'Undo last operation' 'Deshacer la última operación' 'Annuler la dernière opération')
+ install=(Say 'Instalar ou atualizar' 'Install or update' 'Instalar o actualizar' 'Installer ou mettre à jour' 'Установить или обновить' 'Zainstaluj lub zaktualizuj' 'Installieren oder aktualisieren' 'Installa o aggiorna')
+ uninstall=(Say 'Desinstalar' 'Uninstall' 'Desinstalar' 'Désinstaller' 'Удалить' 'Odinstaluj' 'Deinstallieren' 'Disinstalla')
+ check=(Say 'Verificar' 'Verify' 'Verificar' 'Vérifier' 'Проверить' 'Sprawdź' 'Überprüfen' 'Verifica')
+ rollback=(Say 'Restaurar a última operação' 'Undo last operation' 'Deshacer la última operación' 'Annuler la dernière opération' 'Отменить последнее действие' 'Cofnij ostatnią operację' 'Letzten Vorgang rückgängig machen' 'Annulla ultima operazione')
 }
-$badPath=Say 'Caminho inválido' 'Invalid path' 'Ruta no válida' 'Chemin invalide'
-$badFile=Say 'Arquivo ausente ou alterado' 'File missing or modified' 'Archivo ausente o modificado' 'Fichier absent ou modifié'
-$close=Say 'Feche o jogo primeiro' 'Close the game first' 'Cierra el juego primero' 'Fermez le jeu'
-$none=Say 'Sem backup desta instalação' 'No backup for this installation' 'Sin copia de esta instalación' 'Aucune sauvegarde de cette installation'
-$invalid=Say 'Selecione a pasta do jogo com o VISE configurado' 'Select the game folder with VISE configured' 'Selecciona la carpeta del juego con VISE configurado' 'Sélectionnez le dossier du jeu avec VISE configuré'
+$badPath=Say 'Caminho inválido' 'Invalid path' 'Ruta no válida' 'Chemin invalide' 'Неверный путь' 'Nieprawidłowa ścieżka' 'Ungültiger Pfad' 'Percorso non valido'
+$badFile=Say 'Arquivo ausente ou alterado' 'File missing or modified' 'Archivo ausente o modificado' 'Fichier absent ou modifié' 'Файл отсутствует или изменён' 'Brak pliku lub plik zmieniony' 'Datei fehlt oder wurde geändert' 'File mancante o modificato'
+$close=Say 'Feche o jogo primeiro' 'Close the game first' 'Cierra el juego primero' 'Fermez le jeu' 'Сначала закройте игру' 'Najpierw zamknij grę' 'Spiel zuerst schließen' 'Chiudi prima il gioco'
+$none=Say 'Sem backup desta instalação' 'No backup for this installation' 'Sin copia de esta instalación' 'Aucune sauvegarde de cette installation' 'Нет резервной копии' 'Brak kopii zapasowej' 'Keine Sicherung vorhanden' 'Nessun backup disponibile'
+$invalid=Say 'Selecione a pasta do jogo com o VISE configurado' 'Select the game folder with VISE configured' 'Selecciona la carpeta del juego con VISE configurado' 'Sélectionnez le dossier du jeu avec VISE configuré' 'Выберите папку игры с настроенным VISE' 'Wybierz folder gry ze skonfigurowanym VISE' 'Spielordner mit eingerichtetem VISE wählen' 'Seleziona la cartella del gioco con VISE configurato'
 $utf=New-Object System.Text.UTF8Encoding($false)
 function FileHash($file){
  if([IO.File]::Exists($file)){$alg=[Security.Cryptography.SHA256]::Create();try{return [BitConverter]::ToString($alg.ComputeHash([IO.File]::ReadAllBytes($file))).Replace("-","")}finally{$alg.Dispose()}}
@@ -107,13 +107,13 @@ function Assert-Closed {
 }
 $lock=$null
 try {
- Write-Host ('FIRMA   /   2.6     '+$label[$Mode]) -ForegroundColor Cyan
+ Write-Host ('FIRMA   /   2.6.2     '+$label[$Mode]) -ForegroundColor Cyan
  if(!$Target -or $Detect){
     $list=@(Get-FirmaFolders | Sort-Object -Unique)
     for($i=0;$i -lt $list.Count;$i++){Write-Host ("[" + ($i+1) + "] " + $list[$i])}
     if($Detect){exit 0}
     if($Yes){throw $invalid}
-    $choice=Read-Host (Say "Digite o número ou cole a pasta do executável" "Enter a number or paste the executable folder" "Introduce el número o la carpeta del ejecutable" "Numéro ou dossier de l’exécutable")
+    $choice=Read-Host (Say "Digite o número ou cole a pasta do executável" "Enter a number or paste the executable folder" "Introduce el número o la carpeta del ejecutable" "Numéro ou dossier de l’exécutable" 'Введите номер или путь к папке игры' 'Podaj numer lub ścieżkę folderu gry' 'Nummer oder Pfad zum Spielordner eingeben' 'Inserisci il numero o incolla il percorso del gioco')
     if($choice -match '^\d+$' -and [int]$choice -ge 1 -and [int]$choice -le $list.Count){$Target=$list[[int]$choice-1]}else{$Target=$choice.Trim('"')}
  }
  if(!$Target){throw $invalid}
@@ -168,8 +168,8 @@ try {
  }
  Assert-Closed
  if(!$Yes){
-    $answer=Read-Host (Say 'Confirma? [S/N]' 'Continue? [Y/N]' '¿Confirmar? [S/N]' 'Confirmer ? [O/N]')
-    if($answer -notmatch '^[syo]$'){exit 1}
+    $answer=Read-Host (Say 'Confirma? [S/N]' 'Continue? [Y/N]' '¿Confirmar? [S/N]' 'Confirmer ? [O/N]' 'Продолжить? [Д/Н]' 'Kontynuować? [T/N]' 'Fortfahren? [J/N]' 'Confermi? [S/N]')
+    if($answer -notmatch '^[syodдtj]$'){exit 1}
  }
  [void][IO.Directory]::CreateDirectory((Resolve-SafeChild $store 'files'))
  $lock=[IO.File]::Open((Resolve-SafeChild $store 'lock'),'OpenOrCreate','ReadWrite','None')
@@ -221,7 +221,7 @@ try {
         Save-Blob $to $now
         $steps+=@{name=$name;before=$now;after=$after}
     }
-    Write-Host (Say "Arquivos a alterar" "Files to change" "Archivos a modificar" "Fichiers à modifier") $steps.Count
+    Write-Host (Say "Arquivos a alterar" "Files to change" "Archivos a modificar" "Fichiers à modifier" 'Будет изменено файлов' 'Pliki do zmiany' 'Zu ändernde Dateien' 'File da modificare') $steps.Count
     if(!$steps.Count -and $state.files.Count -eq $files.Count){Write-Host "OK";exit 0}
     Assert-Closed
     $job=@{dirs=$dirs;state=$state;steps=$steps}
@@ -238,7 +238,7 @@ try {
        throw
     }
  }
- Write-Host (Say "Pronto. Progresso preservado." "Done. Progress preserved." "Listo. Progreso conservado." "Terminé. Progression conservée.") -ForegroundColor Green
+ Write-Host (Say "Pronto. Progresso preservado." "Done. Progress preserved." "Listo. Progreso conservado." "Terminé. Progression conservée." 'Готово. Прогресс сохранён.' 'Gotowe. Postępy zachowane.' 'Fertig. Spielfortschritt erhalten.' 'Fatto. Progressi conservati.') -ForegroundColor Green
  exit 0
 }catch{
  Write-Host $_.Exception.Message -ForegroundColor Red

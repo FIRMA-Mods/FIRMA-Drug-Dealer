@@ -184,6 +184,7 @@ local TPS = 43        -- ticks a second, about: for how long a message stays
 -- PT-BR: drug names stay English in the code (they are keys); on screen they are shown in Portuguese.
 local PT_DRUGS = { Weed = "Maconha", Cocaine = "Cocaína", Acid = "Ácido", Crystal = "Cristal", Shrooms = "Cogumelos",
 	Steroids = "Esteroides", Joint = "Baseado" }
+CONFIG.glyphs=require("firma_glyphs")
 CONFIG.language=require("firma_i18n").new(vise,require)
 local function pt_names(s)
 	if type(s) ~= "string" then
@@ -197,6 +198,10 @@ end
 -- For text drawn with the mod's own ASCII font or the overlay's letters: names in Portuguese, accents dropped.
 local PT_FOLDS = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty"
 local function pt_ascii(s)
+    if type(s)=="string" and (CONFIG.language.code=="ru" or CONFIG.language.code=="pl" or CONFIG.language.code=="de") then
+        if not CONFIG.glyphs.valid(s) then return s end
+        return CONFIG.glyphs.encode(pt_names(s))
+    end
 	if type(s) ~= "string" then
 		return s
 	end
@@ -670,10 +675,11 @@ local FONT = "\z
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\z
     !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\z
     "
+FONT ..= CONFIG.glyphs.extra
 local GL = table.create(95, 0)
 do
     local p = 1
-    for g = 1, 95 do
+    for g = 1, 224 do
         GL[g] = p
         while string.byte(FONT, p) ~= 33 do
             p += 2
@@ -703,7 +709,7 @@ do
         r, g, b, a = r * k, g * k, b * k, a * k
         local px, py = OX + x * S, OY + y * S + TY
         if FP == 0 then
-            text(px, py, s, r, g, b, a)
+            text(px, py, CONFIG.glyphs.decode(s), r, g, b, a)
             return
         end
         for i = 1, #s do

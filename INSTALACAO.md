@@ -1,6 +1,6 @@
-# FIRMA 2.6 · Windows x64
+# FIRMA 2.6.2 · Windows x64
 
-GTA VI 1.0.2.1 · VISE 1.0.1 · Ctrl + J → Resumo → Idioma / Language · H
+GTA VI 1.0.2.1 · VISE 1.0.1 · Ctrl + J → L → Language · H
 
 ## Português
 Feche o jogo. Com o VISE já funcionando, extraia o ZIP inteiro para uma pasta separada. Abra **Instalar.bat**, escolha 1 e informe o número da pasta ou cole o caminho que contém vise.ini. Confira o destino e confirme com S. Guarde a pasta extraída para manutenção. Dispensa Python, Homestead e Kerosene.
@@ -35,3 +35,16 @@ A pie y fuera de misiones, abre Ctrl J > Inmobiliaria > Registrar inmueble junto
 
 **Enregistrer et acheter**  
 A pied, hors mission, ouvre Ctrl J > Immobilier > Enregistrer un bien devant la porte. Marque l’entrée. Utilise Entrée pour changer le type et le prix. Ferme le panneau, entre et retourne au formulaire. Enregistre l’intérieur à moins de 35 m. Le jeu doit reconnaître l’intérieur. Sans porte détectée, FIRMA ne peut pas contrôler la serrure. L’enregistrement est gratuit. Reviens à la liste, ouvre la fiche et confirme l’achat. Le catalogue accepte 17 biens.
+
+## Русский
+Закройте игру. Установите VISE и распакуйте архив полностью в отдельную папку. Запустите Instalar.bat, выберите 5, укажите папку с vise.ini и подтвердите установку. В игре нажмите Ctrl + J, затем L, выберите язык и нажмите Enter. H открывает руководство.
+
+## Polski
+Zamknij grę. Po skonfigurowaniu VISE wypakuj cały ZIP do osobnego folderu. Uruchom Instalar.bat, wybierz 6, wskaż folder z vise.ini i potwierdź. W grze naciśnij Ctrl + J, następnie L, wybierz język i zatwierdź klawiszem Enter. H otwiera poradnik.
+
+## Deutsch
+Schließe das Spiel. Richte VISE ein und entpacke das gesamte Archiv in einen eigenen Ordner. Starte Instalar.bat, wähle 7 und bestätige den Ordner mit vise.ini. Drücke im Spiel Ctrl + J und dann L. Wähle die Sprache und bestätige mit Enter. H öffnet die Anleitung.
+
+## Italiano
+
+Chiudi il gioco e decomprimi lo ZIP. Avvia Instalar.bat, scegli 8 e indica la cartella del gioco con VISE configurato. Controlla i file con Verificar.bat. Nel gioco riponi il telefono e premi Ctrl + J, poi L. Seleziona Italiano con le frecce e conferma con Invio. Usa Desinstalar.bat per disinstallare o Restaurar.bat per annullare l'ultima operazione.

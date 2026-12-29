@@ -2,18 +2,20 @@
 
 Single-player management for GTA VI. Run properties, track stock across locations, manage your crew and contest rival territories. Use the phone for shortcuts or open the full dashboard with **Ctrl + J**.
 
-## Management & Private Security Update
+## What's new in 2.6.2
 
-The new dashboard separates operating costs from investments. Use Home and End to navigate lists, manage personal protection with one, two or four guards, and switch between automatic and manual upgrade placement. Phone shortcuts prioritize your current property and finances. [Release notes in four languages](CHANGELOG.md)
+This release fixes a startup error that could prevent the dashboard and phone app from opening on VISE. Personal guards now wait for you to take the wheel, skip occupied seats and regroup if they turn hostile toward you.
 
-## Source code · 2.6
+Italian joins Portuguese, English, Spanish, French, Russian, Polish and German. Put your phone away, press **Ctrl + J**, then **L**. Choose a language with the arrow keys and press **Enter** to save. [Release notes](CHANGELOG.md)
 
-This snapshot corresponds to the FIRMA 2.6 package. Personal saves and local development builds are excluded.
+## Source code · 2.6.2
+
+This snapshot corresponds to the FIRMA 2.6.2 package. Personal saves and local development builds are excluded.
 
 - [Gameplay and UI](FIRMA/scripts/) — the Luau files are the runtime source, including the [management modules](FIRMA/scripts/lib/).
 - [Native plugin](source/plugin/) — C sources and headers for drug-inv.asi. Use the included build.bat from the plugin directory with Visual Studio 2022 C++ Build Tools for x64. The plugin binary is unchanged from the previous version. Builds may have different timestamps.
 - [Windows installer](Firma.ps1) and BAT launchers — use the release archive for installation. This source tree omits binaries, images and audio.
-- [Release checksums](FIRMA.sha256) — paths are relative to FIRMA/. [Installation guide](INSTALACAO.md) in four languages.
+- [Release checksums](FIRMA.sha256) — paths are relative to FIRMA/. [Installation guide](INSTALACAO.md) in eight languages.
 
 ## FIRMA Mapper
 
@@ -32,7 +34,7 @@ The mapper was tested in a personal build on Windows x64 with GTA VI 1.0.2.1, Vo
 3. Run **Instalar.bat**, select your language, then choose the folder containing vise.ini.
 4. Start the game, put away the phone and press **Ctrl + J**. Press **H** in the dashboard for the guide.
 
-Português · English · Español · Français. Some dynamic text may still appear in Portuguese.
+Português · English · Español · Français · Русский · Polski · Deutsch. Press **L** inside the dashboard to select your language. New translations are machine-assisted. Some dynamic text may still appear in Portuguese.
 
 ## Maintenance
 
@@ -42,6 +44,6 @@ Close the game first. Use **Verificar.bat** to check files, **Restaurar.bat** to
 
 Original contributions © 2026 FIRMA Mods · [CC BY-NC 4.0](LICENSE.txt) · [Third-party notices](THIRD_PARTY_NOTICES.txt)
 
-2.6 ZIP SHA-256: f35349e5bacb834667a24a33abcfeb2d0b2d15af0fdc85e6089b9b2da87455bc
+2.6.2 ZIP SHA-256: d4550c9226c3d196a46dc496d7d7a343f23bd46831ded59cff35b0b725f6a0bb
 
 A non-commercial adaptation of ViceHustling 1.7.1 by sylvester © 2026, under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Changes include property management, the dashboard, territory mechanics, translations and installation tools. Third-party assets remain subject to their own terms. Independent fan project.
